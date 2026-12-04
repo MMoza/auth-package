@@ -1,0 +1,60 @@
+:root {
+    color-scheme: light dark;
+    font-family: system-ui, sans-serif;
+    line-height: 1.5;
+}
+
+body {
+    margin: 0;
+    padding: 2rem 1rem;
+}
+
+main {
+    margin: 0 auto;
+    max-width: 26rem;
+}
+
+h1 {
+    font-size: 1.5rem;
+}
+
+form {
+    display: grid;
+    gap: 0.5rem;
+}
+
+input,
+button {
+    font: inherit;
+    padding: 0.5rem;
+}
+
+button {
+    cursor: pointer;
+    margin-top: 0.5rem;
+}
+
+.error {
+    border-left: 4px solid #c0392b;
+    padding-left: 0.75rem;
+}
+
+.notice {
+    border-left: 4px solid #27ae60;
+    padding-left: 0.75rem;
+}
+
+dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.25rem 1rem;
+}
+
+dt {
+    font-weight: 600;
+}
+
+dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}

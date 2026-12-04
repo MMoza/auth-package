@@ -1,4 +1,6 @@
 /vendor/
+/examples/*/vendor/
+/examples/native-php/var/
 /.phpunit.cache/
 /.phpstan/
 /.php-cs-fixer.cache

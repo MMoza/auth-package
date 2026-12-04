@@ -5,12 +5,11 @@ y adaptadores separados. El objetivo inicial es la autenticación local
 (registro, login, sesiones stateful y revocación); la evolución prevista es un
 cliente OpenID Connect y, más adelante, un proveedor de identidad propio.
 
-> **Estado: Sprint 3 — Persistencia y sesiones.**
-> El core contiene el modelo de dominio, los contratos, las implementaciones
-> nativas y los casos de uso de registro, login, validación de sesión, logout,
-> revocación y cambio de contraseña. El paquete `auth-persistence-pdo` añade los
-> repositorios PDO, el gestor de transacciones y las migraciones para MySQL 8.
-> Todavía no hay aplicación de ejemplo.
+> **Estado: Sprint 4 — Ejemplo funcional.**
+> El MVP de autenticación local está completo: dominio, casos de uso, contratos,
+> persistencia PDO con migraciones y una aplicación PHP nativa en
+> `examples/native-php` que demuestra registro, login, zona protegida, logout y
+> cambio de contraseña. Todavía no hay cliente OIDC ni adaptadores de framework.
 
 ## Paquetes
 
@@ -42,6 +41,10 @@ php-auth/
 ├── packages/
 │   ├── auth-core/
 │   └── auth-persistence-pdo/
+├── examples/
+│   └── native-php/
+├── docker/
+│   └── mysql/init/
 ├── docs/
 │   ├── architecture/blueprint.md
 │   ├── adr/
@@ -60,6 +63,8 @@ php-auth/
   de referencia del proyecto.
 - [Guía de desarrollo](docs/getting-started/development.md) — comandos,
   convenciones y entorno local.
+- [Aplicación de ejemplo](examples/native-php/README.md) — cómo ejecutarla y
+  qué decisiones de seguridad aplica.
 - [ADRs](docs/adr/) — decisiones arquitectónicas registradas.
 
 ## Licencia

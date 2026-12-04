@@ -8,6 +8,12 @@ $finder = PhpCsFixer\Finder::create()
         __DIR__ . '/packages/auth-core/tests',
         __DIR__ . '/packages/auth-persistence-pdo/src',
         __DIR__ . '/packages/auth-persistence-pdo/tests',
+        __DIR__ . '/examples/native-php/src',
+        __DIR__ . '/examples/native-php/tests',
+        __DIR__ . '/examples/native-php/config',
+        __DIR__ . '/examples/native-php/database',
+        __DIR__ . '/examples/native-php/public',
+        __DIR__ . '/examples/native-php/templates',
     ]);
 
 return (new PhpCsFixer\Config())

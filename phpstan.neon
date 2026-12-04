@@ -8,4 +8,14 @@ parameters:
         - packages/auth-core/tests
         - packages/auth-persistence-pdo/src
         - packages/auth-persistence-pdo/tests
+        - examples/native-php/src
+        - examples/native-php/tests
+        - examples/native-php/config
+        - examples/native-php/database
+        - examples/native-php/public
+    excludePaths:
+        analyseAndScan:
+            # Templates are plain view files: they read loose variables and use
+            # the e() helper, which PHPStan cannot type.
+            - examples/native-php/templates
     tmpDir: .phpstan/cache

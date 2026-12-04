@@ -29,7 +29,9 @@
     "autoload-dev": {
         "psr-4": {
             "PhpAuth\\Core\\Tests\\": "packages/auth-core/tests/",
-            "PhpAuth\\Persistence\\Pdo\\Tests\\": "packages/auth-persistence-pdo/tests/"
+            "PhpAuth\\Persistence\\Pdo\\Tests\\": "packages/auth-persistence-pdo/tests/",
+            "PhpAuth\\Example\\NativePhp\\": "examples/native-php/src/",
+            "PhpAuth\\Example\\NativePhp\\Tests\\": "examples/native-php/tests/"
         }
     },
     "config": {
@@ -39,7 +41,8 @@
         "validate:composer": [
             "composer validate --strict",
             "composer validate --strict --working-dir=packages/auth-core",
-            "composer validate --strict --working-dir=packages/auth-persistence-pdo"
+            "composer validate --strict --working-dir=packages/auth-persistence-pdo",
+            "composer validate --strict --working-dir=examples/native-php"
         ],
         "lint": "php-cs-fixer fix --dry-run --diff",
         "fix": "php-cs-fixer fix",

@@ -65,6 +65,27 @@ El esquema se crea con `PdoMigrationRunner`, que aplica los ficheros SQL de
 `packages/auth-persistence-pdo/database/migrations/` y registra las versiones
 aplicadas en la tabla `php_auth_migrations`.
 
+## Aplicación de ejemplo
+
+`examples/native-php` es una aplicación PHP nativa que integra los dos
+paquetes. Desde la raíz:
+
+```bash
+docker compose up -d
+php examples/native-php/database/migrate.php
+php -S 127.0.0.1:8080 -t examples/native-php/public examples/native-php/public/index.php
+```
+
+Su código está cubierto por las herramientas de la raíz: `composer test`
+ejecuta sus tests unitarios, y PHPStan y PHP-CS-Fixer analizan `src`, `tests`,
+`config`, `database` y `public`. Las plantillas de `templates/` quedan fuera de
+PHPStan, porque son ficheros de vista con variables sueltas.
+
+El ejemplo usa la base de datos `php_auth_example`, que se crea con el script de
+`docker/mysql/init/` la primera vez que se inicializa el volumen. Los detalles
+de configuración y las decisiones de seguridad están en
+[`examples/native-php/README.md`](../../examples/native-php/README.md).
+
 ## Convenciones
 
 - `declare(strict_types=1)` en todos los ficheros PHP.

@@ -1,0 +1,36 @@
+{
+    "name": "php-auth/example-native-php",
+    "description": "Native PHP application that integrates php-auth.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4.1",
+        "php-auth/core": "^0.1",
+        "php-auth/persistence-pdo": "^0.1"
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../../packages/*",
+            "options": {
+                "versions": {
+                    "php-auth/core": "0.1.0",
+                    "php-auth/persistence-pdo": "0.1.0"
+                }
+            }
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "PhpAuth\\Example\\NativePhp\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "PhpAuth\\Example\\NativePhp\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

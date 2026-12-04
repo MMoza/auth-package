@@ -1,0 +1,25 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PhpAuth\Example\NativePhp;
+
+/**
+ * Messages shown to the user. None of them reveals whether an email address
+ * exists (ADR 0010).
+ */
+final class Messages
+{
+    public const string INVALID_CREDENTIALS = 'El email o la contraseña no son correctos.';
+    public const string CANNOT_AUTHENTICATE = 'Esta cuenta no puede iniciar sesión en este momento.';
+    public const string TOO_MANY_ATTEMPTS = 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.';
+    public const string INVALID_EMAIL = 'El email no es válido.';
+    public const string REGISTRATION_FAILED = 'No se ha podido completar el registro. Si ya tienes cuenta, inicia sesión.';
+    public const string WEAK_PASSWORD = 'La contraseña debe tener al menos 8 caracteres.';
+    public const string WRONG_CURRENT_PASSWORD = 'La contraseña actual no es correcta.';
+    public const string UNEXPECTED_ERROR = 'Se ha producido un error inesperado.';
+    public const string NOT_FOUND = 'La página solicitada no existe.';
+    public const string ACCOUNT_CREATED = 'Cuenta creada. Ya puedes iniciar sesión.';
+    public const string LOGGED_OUT = 'Sesión cerrada.';
+    public const string PASSWORD_CHANGED = 'Contraseña actualizada. Inicia sesión de nuevo.';
+}

@@ -12,6 +12,7 @@ services:
       - "${MYSQL_PORT:-3306}:3306"
     volumes:
       - mysql-data:/var/lib/mysql
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       # Over TCP on purpose: the entrypoint starts a temporary server that only
       # listens on the socket while it initializes, and a socket ping would
