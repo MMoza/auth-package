@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PhpAuth\Core\Tests\Support;
 
 use PhpAuth\Core\Contracts\Persistence\UserRepositoryInterface;
+use PhpAuth\Core\Domain\Identity\DuplicateEmailException;
 use PhpAuth\Core\Domain\Identity\Email;
 use PhpAuth\Core\Domain\Identity\User;
 use PhpAuth\Core\Domain\Identity\UserId;
@@ -50,6 +51,12 @@ final class InMemoryUserRepository implements UserRepositoryInterface
             $this->addFailure = null;
 
             throw $failure;
+        }
+
+        foreach ($this->users as $existing) {
+            if ($existing->email()->equals($user->email())) {
+                throw new DuplicateEmailException('The email address is already registered.');
+            }
         }
 
         $this->users[$user->id()->toString()] = $user;

@@ -32,6 +32,7 @@
     ],
     "autoload-dev": {
         "psr-4": {
+            "PhpAuth\\Tests\\Contract\\": "tests/Contract/",
             "PhpAuth\\Core\\Tests\\": "packages/auth-core/tests/",
             "PhpAuth\\Persistence\\Pdo\\Tests\\": "packages/auth-persistence-pdo/tests/",
             "PhpAuth\\Oidc\\Tests\\": "packages/auth-oidc-client/tests/",

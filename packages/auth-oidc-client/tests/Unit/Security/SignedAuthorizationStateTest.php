@@ -43,20 +43,23 @@ final class SignedAuthorizationStateTest extends TestCase
     {
         $value = $this->signer->encode(AuthorizationState::create(TestProvider::providerId(), TestProvider::now(), 600));
         [$payload, $signature] = explode('.', $value);
+        $tampered = ($payload[0] === 'A' ? 'B' : 'A') . substr($payload, 1);
 
         $this->expectException(InvalidAuthorizationStateException::class);
 
-        $this->signer->decode('A' . substr($payload, 1) . '.' . $signature, TestProvider::providerId(), TestProvider::now());
+        $this->signer->decode($tampered . '.' . $signature, TestProvider::providerId(), TestProvider::now());
     }
 
     public function testRejectsTamperedSignature(): void
     {
         $value = $this->signer->encode(AuthorizationState::create(TestProvider::providerId(), TestProvider::now(), 600));
         [$payload, $signature] = explode('.', $value);
+        $last = substr($signature, -1);
+        $tampered = substr($signature, 0, -1) . ($last === 'A' ? 'B' : 'A');
 
         $this->expectException(InvalidAuthorizationStateException::class);
 
-        $this->signer->decode($payload . '.' . substr($signature, 0, -1) . 'A', TestProvider::providerId(), TestProvider::now());
+        $this->signer->decode($payload . '.' . $tampered, TestProvider::providerId(), TestProvider::now());
     }
 
     public function testRejectsValueSignedWithAnotherSecret(): void

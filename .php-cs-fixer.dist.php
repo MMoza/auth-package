@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 $finder = PhpCsFixer\Finder::create()
     ->in([
+        __DIR__ . '/tests/Contract',
         __DIR__ . '/packages/auth-core/src',
         __DIR__ . '/packages/auth-core/tests',
         __DIR__ . '/packages/auth-oidc-client/src',

@@ -100,6 +100,9 @@ de configuración y las decisiones de seguridad están en
 - Los tests son deterministas: el tiempo se inyecta mediante un reloj
   sustituible, sin pausas ni dependencia del reloj real.
 - Cada comportamiento nuevo llega con sus tests.
+- Los repositorios en memoria de `auth-core` y los PDO de `auth-persistence-pdo`
+  cumplen los mismos contratos: las baterías de `tests/Contract/` se ejecutan
+  contra las dos implementaciones.
 - Las decisiones que afectan a la arquitectura se registran como un ADR en
   `docs/adr/`.
 

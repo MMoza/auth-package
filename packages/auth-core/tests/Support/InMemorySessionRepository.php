@@ -10,6 +10,7 @@ use PhpAuth\Core\Domain\Identity\UserId;
 use PhpAuth\Core\Domain\Session\HashedSessionToken;
 use PhpAuth\Core\Domain\Session\Session;
 use PhpAuth\Core\Domain\Session\SessionId;
+use RuntimeException;
 use Throwable;
 
 final class InMemorySessionRepository implements SessionRepositoryInterface
@@ -26,6 +27,12 @@ final class InMemorySessionRepository implements SessionRepositoryInterface
     public function add(Session $session): void
     {
         $this->log->record('sessions.add');
+
+        foreach ($this->sessions as $existing) {
+            if ($existing->tokenHash()->equals($session->tokenHash())) {
+                throw new RuntimeException('The session token hash is already stored.');
+            }
+        }
 
         $this->sessions[$session->id()->toString()] = $session;
     }

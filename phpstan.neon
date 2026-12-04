@@ -1,6 +1,7 @@
 parameters:
     level: max
     paths:
+        - tests/Contract
         - packages/auth-core/src
         - packages/auth-core/tests
         - packages/auth-oidc-client/src
