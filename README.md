@@ -5,10 +5,10 @@ y adaptadores separados. El objetivo inicial es la autenticación local
 (registro, login, sesiones stateful y revocación); la evolución prevista es un
 cliente OpenID Connect y, más adelante, un proveedor de identidad propio.
 
-> **Estado: Sprint 0 — Preparación.**
-> El repositorio contiene la estructura del monorepo, la configuración de
-> herramientas y la documentación. Todavía no hay dominio, casos de uso, SQL ni
-> aplicación de ejemplo.
+> **Estado: Sprint 1 — Dominio.**
+> El core contiene el modelo de dominio (identidad, credenciales y sesiones), el
+> reloj y el generador de UUID v7, con sus tests. Todavía no hay casos de uso,
+> persistencia ni aplicación de ejemplo.
 
 ## Paquetes
 
