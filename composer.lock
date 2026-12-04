@@ -51,9 +51,11 @@
             "dist": {
                 "type": "path",
                 "url": "packages/auth-persistence-pdo",
-                "reference": "8b65e420f7c56228b04ee7d6d49f34a142353997"
+                "reference": "af04b19822797e5a03e8dbefc801a8e16fd3bd98"
             },
             "require": {
+                "ext-pdo": "*",
+                "ext-pdo_mysql": "*",
                 "php": "^8.4.1",
                 "php-auth/core": "^0.1"
             },

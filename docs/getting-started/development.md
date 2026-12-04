@@ -33,9 +33,6 @@ Todos se ejecutan desde la raíz del repositorio.
 
 ### Particularidades conocidas
 
-- `composer test:integration` termina con error mientras la suite de
-  integración esté vacía, porque `phpunit.xml` activa
-  `failOnEmptyTestSuite="true"`. Es el comportamiento esperado hasta el Sprint 3.
 - PHP-CS-Fixer muestra un aviso cuando se ejecuta con una versión de PHP
   superior a la mínima del proyecto. Es informativo y no afecta al resultado;
   la matriz de CI ejecuta también el linter sobre PHP 8.4.
@@ -56,8 +53,17 @@ docker compose down -v # elimina el contenedor y el volumen
 ```
 
 Por defecto el servidor escucha en `127.0.0.1:3306`, con la base de datos
-`php_auth_test` y el usuario `php_auth`. Todavía no hay esquema SQL: se añade
-en el Sprint 3.
+`php_auth_test` y el usuario `php_auth`. Los tests de integración aplican las
+migraciones del paquete `auth-persistence-pdo` al empezar y vacían las tablas
+de datos antes de cada test.
+
+La conexión se puede cambiar con las variables de entorno
+`PHP_AUTH_TEST_DSN`, `PHP_AUTH_TEST_USER` y `PHP_AUTH_TEST_PASSWORD`. Si el
+servidor no está disponible, los tests fallan: no se omiten en silencio.
+
+El esquema se crea con `PdoMigrationRunner`, que aplica los ficheros SQL de
+`packages/auth-persistence-pdo/database/migrations/` y registra las versiones
+aplicadas en la tabla `php_auth_migrations`.
 
 ## Convenciones
 
@@ -73,9 +79,10 @@ en el Sprint 3.
 
 ## Integración continua
 
-El workflow `.github/workflows/ci.yml` ejecuta la instalación, la validación de
-Composer, el estilo, el análisis estático y los tests unitarios sobre PHP 8.4 y
-8.5. El job de integración con MySQL se añadirá en el Sprint 3.
+El workflow `.github/workflows/ci.yml` tiene dos jobs sobre PHP 8.4 y 8.5:
+
+- `checks`: validación de Composer, estilo, análisis estático y tests unitarios.
+- `integration`: tests de integración contra un servicio MySQL 8.4.
 
 Mientras el repositorio no tenga remoto en GitHub, el workflow está escrito pero
 no se ejecuta.

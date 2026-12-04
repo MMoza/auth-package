@@ -11,6 +11,8 @@
     ],
     "require": {
         "php": "^8.4.1",
+        "ext-pdo": "*",
+        "ext-pdo_mysql": "*",
         "php-auth/core": "^0.1"
     },
     "require-dev": {

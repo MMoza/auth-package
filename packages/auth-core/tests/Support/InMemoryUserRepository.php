@@ -34,6 +34,13 @@ final class InMemoryUserRepository implements UserRepositoryInterface
         return null;
     }
 
+    public function findById(UserId $id): ?User
+    {
+        $this->log->record('users.findById');
+
+        return $this->users[$id->toString()] ?? null;
+    }
+
     public function add(User $user): void
     {
         $this->log->record('users.add');
@@ -55,11 +62,6 @@ final class InMemoryUserRepository implements UserRepositoryInterface
     public function failNextAddWith(Throwable $failure): void
     {
         $this->addFailure = $failure;
-    }
-
-    public function findById(UserId $id): ?User
-    {
-        return $this->users[$id->toString()] ?? null;
     }
 
     /**

@@ -5,18 +5,19 @@ y adaptadores separados. El objetivo inicial es la autenticación local
 (registro, login, sesiones stateful y revocación); la evolución prevista es un
 cliente OpenID Connect y, más adelante, un proveedor de identidad propio.
 
-> **Estado: Sprint 2 — Aplicación.**
-> El core contiene el modelo de dominio, los contratos de persistencia,
-> seguridad, reloj y transacciones, las implementaciones nativas y los casos de
-> uso `RegisterUser` y `LoginUser`, con sus tests. Todavía no hay persistencia
-> ni aplicación de ejemplo.
+> **Estado: Sprint 3 — Persistencia y sesiones.**
+> El core contiene el modelo de dominio, los contratos, las implementaciones
+> nativas y los casos de uso de registro, login, validación de sesión, logout,
+> revocación y cambio de contraseña. El paquete `auth-persistence-pdo` añade los
+> repositorios PDO, el gestor de transacciones y las migraciones para MySQL 8.
+> Todavía no hay aplicación de ejemplo.
 
 ## Paquetes
 
 | Paquete | Namespace | Contenido |
 | --- | --- | --- |
 | `php-auth/core` | `PhpAuth\Core\` | Dominio, casos de uso y contratos. Sin dependencias de framework ni de infraestructura. |
-| `php-auth/persistence-pdo` | `PhpAuth\Persistence\Pdo\` | Implementaciones PDO de los repositorios y mapeo a base de datos. |
+| `php-auth/persistence-pdo` | `PhpAuth\Persistence\Pdo\` | Repositorios PDO, mapeo a base de datos, transacciones y migraciones para MySQL 8. |
 
 ## Requisitos
 
