@@ -1,0 +1,11 @@
+includes:
+    - vendor/phpstan/phpstan-strict-rules/rules.neon
+
+parameters:
+    level: max
+    paths:
+        - packages/auth-core/src
+        - packages/auth-core/tests
+        - packages/auth-persistence-pdo/src
+        - packages/auth-persistence-pdo/tests
+    tmpDir: .phpstan/cache

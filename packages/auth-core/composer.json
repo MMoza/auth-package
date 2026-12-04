@@ -1,0 +1,31 @@
+{
+    "name": "php-auth/core",
+    "description": "Framework-agnostic authentication core: domain model, use cases and contracts.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "authentication",
+        "auth",
+        "identity",
+        "session"
+    ],
+    "require": {
+        "php": "^8.4.1"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^13.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "PhpAuth\\Core\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "PhpAuth\\Core\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

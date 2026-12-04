@@ -1,0 +1,58 @@
+{
+    "name": "php-auth/monorepo",
+    "description": "Development workspace for php-auth: framework-agnostic authentication for PHP applications.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4.1",
+        "php-auth/core": "^0.1",
+        "php-auth/persistence-pdo": "^0.1"
+    },
+    "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3.95",
+        "phpstan/phpstan": "^2.3",
+        "phpstan/phpstan-strict-rules": "^2.1",
+        "phpunit/phpunit": "^13.5"
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "packages/*",
+            "options": {
+                "versions": {
+                    "php-auth/core": "0.1.0",
+                    "php-auth/persistence-pdo": "0.1.0"
+                }
+            }
+        }
+    ],
+    "autoload-dev": {
+        "psr-4": {
+            "PhpAuth\\Core\\Tests\\": "packages/auth-core/tests/",
+            "PhpAuth\\Persistence\\Pdo\\Tests\\": "packages/auth-persistence-pdo/tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "scripts": {
+        "validate:composer": [
+            "composer validate --strict",
+            "composer validate --strict --working-dir=packages/auth-core",
+            "composer validate --strict --working-dir=packages/auth-persistence-pdo"
+        ],
+        "lint": "php-cs-fixer fix --dry-run --diff",
+        "fix": "php-cs-fixer fix",
+        "analyse": "phpstan analyse",
+        "test": "phpunit --testsuite unit",
+        "test:integration": "phpunit --testsuite integration",
+        "ci": [
+            "@validate:composer",
+            "@lint",
+            "@analyse",
+            "@test"
+        ]
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
