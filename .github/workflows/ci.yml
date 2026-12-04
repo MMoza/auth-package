@@ -28,7 +28,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -88,7 +88,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -102,3 +102,83 @@ jobs:
 
       - name: Integration tests
         run: composer test:integration
+
+  oidc:
+    name: OpenID Connect flow (Keycloak)
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: php_auth_test
+          MYSQL_USER: php_auth
+          MYSQL_PASSWORD: php_auth
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --protocol=TCP -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+          --health-start-period=30s
+
+    env:
+      COMPOSER_ROOT_VERSION: 0.1.0
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: none
+          tools: composer:v2
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Create the database of the example
+        run: |
+          php -r '
+            $pdo = new PDO("mysql:host=127.0.0.1;port=3306", "root", "root");
+            $pdo->exec("CREATE DATABASE IF NOT EXISTS php_auth_example CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci");
+            $pdo->exec("GRANT ALL PRIVILEGES ON php_auth_example.* TO \"php_auth\"@\"%\"");
+          '
+
+      - name: Apply migrations
+        run: php examples/native-php/database/migrate.php
+
+      - name: Start Keycloak
+        run: |
+          docker run -d --name keycloak -p 8082:8080 \
+            -e KC_BOOTSTRAP_ADMIN_USERNAME=admin \
+            -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
+            -v "$PWD/docker/keycloak/realm.json:/opt/keycloak/data/import/realm.json:ro" \
+            quay.io/keycloak/keycloak:26.0 start-dev --import-realm
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:8082/realms/php-auth/.well-known/openid-configuration > /dev/null; then
+              echo "Keycloak is ready"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "Keycloak did not start in time" >&2
+          docker logs keycloak
+          exit 1
+
+      - name: Run the OpenID Connect flow
+        run: |
+          php -S 127.0.0.1:8081 -t examples/native-php/public examples/native-php/public/index.php > /tmp/php-server.log 2>&1 &
+          server=$!
+          trap 'kill $server' EXIT
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8081/login > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          bash tests/e2e/oidc-flow.sh
