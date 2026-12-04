@@ -65,6 +65,11 @@ El esquema se crea con `PdoMigrationRunner`, que aplica los ficheros SQL de
 `packages/auth-persistence-pdo/database/migrations/` y registra las versiones
 aplicadas en la tabla `php_auth_migrations`.
 
+`docker compose up -d` levanta también un Keycloak de desarrollo en
+`http://localhost:8082`, con el realm `php-auth` importado desde
+`docker/keycloak/realm.json`. Sirve para probar el flujo OpenID Connect del
+ejemplo. El puerto se cambia con `KEYCLOAK_PORT`.
+
 ## Aplicación de ejemplo
 
 `examples/native-php` es una aplicación PHP nativa que integra los dos

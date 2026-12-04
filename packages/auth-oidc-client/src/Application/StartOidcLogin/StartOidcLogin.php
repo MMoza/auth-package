@@ -6,6 +6,7 @@ namespace PhpAuth\Oidc\Application\StartOidcLogin;
 
 use PhpAuth\Core\Contracts\Clock\ClockInterface;
 use PhpAuth\Core\Domain\Identity\ProviderId;
+use PhpAuth\Core\Domain\Identity\UserId;
 use PhpAuth\Oidc\Provider\DiscoveryClient;
 use PhpAuth\Oidc\Provider\ProviderRegistry;
 use PhpAuth\Oidc\Security\AuthorizationState;
@@ -33,7 +34,8 @@ final readonly class StartOidcLogin
     {
         $provider = $this->providers->get(ProviderId::fromString($request->providerId));
         $document = $this->discovery->documentFor($provider);
-        $state = AuthorizationState::create($provider->id, $this->clock->now(), $this->stateTtlSeconds);
+        $linkUserId = $request->linkUserId === null ? null : UserId::fromString($request->linkUserId);
+        $state = AuthorizationState::create($provider->id, $this->clock->now(), $this->stateTtlSeconds, $linkUserId);
 
         $query = http_build_query([
             'response_type' => 'code',

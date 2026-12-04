@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use PhpAuth\Core\Domain\Identity\ProviderId;
 use PhpAuth\Example\NativePhp\Config;
+use PhpAuth\Oidc\Provider\OidcProvider;
 
 $env = static function (string $name, string $default): string {
     $value = getenv($name);
@@ -23,4 +25,16 @@ return new Config(
     absoluteLifetimeSeconds: 43200,
     idleTimeoutSeconds: 1800,
     templatesDirectory: __DIR__ . '/../templates',
+    oidcStateCookieName: 'php_auth_oidc_state',
+    // Development value only. Replace it with a random secret of at least 32 bytes.
+    oidcStateSecret: $env('PHP_AUTH_OIDC_STATE_SECRET', 'development-only-state-secret-32b'),
+    oidcProviders: [
+        new OidcProvider(
+            id: ProviderId::fromString('keycloak'),
+            issuer: $env('PHP_AUTH_OIDC_ISSUER', 'http://localhost:8082/realms/php-auth'),
+            clientId: $env('PHP_AUTH_OIDC_CLIENT_ID', 'php-auth-example'),
+            clientSecret: $env('PHP_AUTH_OIDC_CLIENT_SECRET', 'php-auth-example-secret'),
+            redirectUri: $env('PHP_AUTH_OIDC_REDIRECT_URI', 'http://127.0.0.1:8081/oidc/keycloak/callback'),
+        ),
+    ],
 );

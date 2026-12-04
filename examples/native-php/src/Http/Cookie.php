@@ -29,6 +29,14 @@ final readonly class Cookie
     }
 
     /**
+     * Cookie that expires after the given number of seconds.
+     */
+    public static function temporary(string $name, string $value, bool $secure, int $maxAge): self
+    {
+        return new self($name, $value, $secure, $maxAge);
+    }
+
+    /**
      * Cookie that instructs the browser to delete the stored one.
      */
     public static function deletion(string $name, bool $secure): self

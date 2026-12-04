@@ -41,5 +41,5 @@ pendiente el proceso de vinculación y desvinculación.
 - Una cuenta creada por SSO no puede añadir ni quitar proveedores hasta que
   tenga contraseña. Es una limitación consciente frente al riesgo de que una
   sesión robada añada acceso permanente.
-- La vinculación y la desvinculación se implementan en la segunda iteración;
-  esta entrega deja el modelo, la persistencia y el resultado del callback.
+- La vinculación y la desvinculación se implementan con `BeginExternalIdentityLink`,
+  `LinkExternalIdentity` y `UnlinkExternalIdentity`.

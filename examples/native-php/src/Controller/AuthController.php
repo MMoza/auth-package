@@ -118,6 +118,7 @@ final readonly class AuthController
             'error' => $error,
             'notice' => $this->notice($request),
             'email' => $email,
+            'oidcProviders' => $this->providerIds(),
         ], $status);
     }
 
@@ -128,6 +129,17 @@ final readonly class AuthController
             'error' => $error,
             'email' => $email,
         ], $status);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function providerIds(): array
+    {
+        return array_map(
+            static fn (\PhpAuth\Oidc\Provider\OidcProvider $provider): string => $provider->id->toString(),
+            $this->container->config->oidcProviders,
+        );
     }
 
     private function notice(Request $request): ?string
@@ -142,6 +154,14 @@ final readonly class AuthController
 
         if ($request->query('password-changed') !== null) {
             return Messages::PASSWORD_CHANGED;
+        }
+
+        if ($request->query('identity-unlinked') !== null) {
+            return Messages::IDENTITY_UNLINKED;
+        }
+
+        if ($request->query('link-expired') !== null) {
+            return Messages::LINK_EXPIRED;
         }
 
         return null;

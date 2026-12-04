@@ -6,6 +6,7 @@ namespace PhpAuth\Example\NativePhp;
 
 use PhpAuth\Core\Application\ValidateSession\ValidateSessionRequest;
 use PhpAuth\Example\NativePhp\Controller\AuthController;
+use PhpAuth\Example\NativePhp\Controller\OidcController;
 use PhpAuth\Example\NativePhp\Controller\ProfileController;
 use PhpAuth\Example\NativePhp\Http\Request;
 use PhpAuth\Example\NativePhp\Http\Response;
@@ -18,6 +19,8 @@ use Throwable;
  */
 final readonly class Kernel
 {
+    private const string PROVIDER_ROUTE = '#^/oidc/([a-z0-9][a-z0-9_-]*)(/callback)?$#';
+
     public function __construct(private Container $container)
     {
     }
@@ -29,7 +32,7 @@ final readonly class Kernel
         } catch (Throwable $exception) {
             error_log($exception::class . ': ' . $exception->getMessage());
 
-            $response = Response::html($this->errorPage(Messages::UNEXPECTED_ERROR), 500);
+            $response = Response::html($this->container->pages->renderError(Messages::UNEXPECTED_ERROR), 500);
         }
 
         return $response->withHeaders(SecurityHeaders::for($request->secure()));
@@ -56,10 +59,17 @@ final readonly class Kernel
     {
         $auth = new AuthController($this->container, $this->container->pages);
         $profile = new ProfileController($this->container, $this->container->pages);
+        $oidc = new OidcController($this->container, $this->container->pages);
 
         $session = $this->container->validateSession->execute(new ValidateSessionRequest(
             $request->cookie($this->container->config->sessionCookieName) ?? '',
         ));
+
+        if ($request->method() === 'GET' && preg_match(self::PROVIDER_ROUTE, $request->path(), $matches) === 1) {
+            return ($matches[2] ?? '') === '/callback'
+                ? $oidc->callback($request, $matches[1], $session)
+                : $oidc->start($request, $matches[1]);
+        }
 
         return match ($request->method() . ' ' . $request->path()) {
             'GET /' => Response::redirect($session === null ? '/login' : '/profile'),
@@ -77,12 +87,13 @@ final readonly class Kernel
             'POST /profile/password' => $session === null
                 ? Response::redirect('/login')
                 : $profile->changePassword($request, $session),
-            default => Response::html($this->errorPage(Messages::NOT_FOUND), 404),
+            'POST /profile/identities/link' => $session === null
+                ? Response::redirect('/login')
+                : $profile->beginLink($request, $session),
+            'POST /profile/identities/unlink' => $session === null
+                ? Response::redirect('/login')
+                : $profile->unlink($request, $session),
+            default => Response::html($this->container->pages->renderError(Messages::NOT_FOUND), 404),
         };
-    }
-
-    private function errorPage(string $message): string
-    {
-        return $this->container->pages->renderError($message);
     }
 }

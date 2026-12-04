@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PhpAuth\Example\NativePhp;
 
+use GuzzleHttp\Client as GuzzleClient;
+use GuzzleHttp\Psr7\HttpFactory;
 use PhpAuth\Core\Application\ChangePassword\ChangePassword;
 use PhpAuth\Core\Application\Login\LoginUser;
 use PhpAuth\Core\Application\Logout\LogoutUser;
@@ -17,8 +19,21 @@ use PhpAuth\Core\Security\UuidV7Generator;
 use PhpAuth\Example\NativePhp\Security\CsrfGuard;
 use PhpAuth\Example\NativePhp\Security\CsrfToken;
 use PhpAuth\Example\NativePhp\Security\FileRateLimiter;
+use PhpAuth\Oidc\Application\BeginExternalIdentityLink\BeginExternalIdentityLink;
+use PhpAuth\Oidc\Application\CompleteOidcLogin\CompleteOidcLogin;
+use PhpAuth\Oidc\Application\LinkExternalIdentity\LinkExternalIdentity;
+use PhpAuth\Oidc\Application\ListExternalIdentities\ListExternalIdentities;
+use PhpAuth\Oidc\Application\StartOidcLogin\StartOidcLogin;
+use PhpAuth\Oidc\Application\UnlinkExternalIdentity\UnlinkExternalIdentity;
+use PhpAuth\Oidc\Provider\DiscoveryClient;
+use PhpAuth\Oidc\Provider\ProviderRegistry;
+use PhpAuth\Oidc\Security\SignedAuthorizationState;
+use PhpAuth\Oidc\Token\IdTokenValidator;
+use PhpAuth\Oidc\Token\JwksProvider;
+use PhpAuth\Oidc\Token\TokenEndpointClient;
 use PhpAuth\Persistence\Pdo\PdoConnectionFactory;
 use PhpAuth\Persistence\Pdo\PdoCredentialRepository;
+use PhpAuth\Persistence\Pdo\PdoExternalIdentityRepository;
 use PhpAuth\Persistence\Pdo\PdoSessionRepository;
 use PhpAuth\Persistence\Pdo\PdoTransactionManager;
 use PhpAuth\Persistence\Pdo\PdoUserRepository;
@@ -28,6 +43,8 @@ use PhpAuth\Persistence\Pdo\PdoUserRepository;
  */
 final class Container
 {
+    public readonly SystemClock $clock;
+
     public readonly CsrfGuard $csrfGuard;
 
     public readonly PageFactory $pages;
@@ -46,16 +63,31 @@ final class Container
 
     public readonly ChangePassword $changePassword;
 
+    public readonly SignedAuthorizationState $oidcStateSigner;
+
+    public readonly StartOidcLogin $startOidcLogin;
+
+    public readonly CompleteOidcLogin $completeOidcLogin;
+
+    public readonly BeginExternalIdentityLink $beginExternalIdentityLink;
+
+    public readonly LinkExternalIdentity $linkExternalIdentity;
+
+    public readonly UnlinkExternalIdentity $unlinkExternalIdentity;
+
+    public readonly ListExternalIdentities $listExternalIdentities;
+
     public function __construct(public readonly Config $config)
     {
         $pdo = PdoConnectionFactory::create($config->dsn, $config->dbUsername, $config->dbPassword);
-        $clock = new SystemClock();
+        $this->clock = new SystemClock();
         $users = new PdoUserRepository($pdo);
         $credentials = new PdoCredentialRepository($pdo);
         $sessions = new PdoSessionRepository($pdo);
+        $externalIdentities = new PdoExternalIdentityRepository($pdo);
         $transactions = new PdoTransactionManager($pdo);
         $hasher = new NativePasswordHasher();
-        $ids = new UuidV7Generator($clock);
+        $ids = new UuidV7Generator($this->clock);
         $tokens = new RandomSessionTokenGenerator();
         $policy = SessionExpirationPolicy::create($config->absoluteLifetimeSeconds, $config->idleTimeoutSeconds);
 
@@ -66,22 +98,22 @@ final class Container
             $config->rateLimitDirectory,
             $config->loginAttemptsPerIp,
             $config->rateLimitWindowSeconds,
-            $clock,
+            $this->clock,
         );
         $this->registerLimiter = new FileRateLimiter(
             $config->rateLimitDirectory,
             $config->registerAttemptsPerIp,
             $config->rateLimitWindowSeconds,
-            $clock,
+            $this->clock,
         );
 
-        $this->validateSession = new ValidateSession($users, $sessions, $clock, $policy);
+        $this->validateSession = new ValidateSession($users, $sessions, $this->clock, $policy);
         $this->registerUser = new RegisterUser(
             $users,
             $credentials,
             $hasher,
             $ids,
-            $clock,
+            $this->clock,
             $transactions,
             $this->registerLimiter,
         );
@@ -92,18 +124,68 @@ final class Container
             $hasher,
             $tokens,
             $ids,
-            $clock,
+            $this->clock,
             $policy,
             $this->loginLimiter,
         );
-        $this->logoutUser = new LogoutUser($sessions, $clock);
+        $this->logoutUser = new LogoutUser($sessions, $this->clock);
         $this->changePassword = new ChangePassword(
             $users,
             $credentials,
             $sessions,
             $hasher,
-            $clock,
+            $this->clock,
             $transactions,
         );
+
+        $httpClient = new GuzzleClient(['timeout' => 10, 'http_errors' => false]);
+        $psr17 = new HttpFactory();
+        $providers = new ProviderRegistry($config->oidcProviders);
+        $discovery = new DiscoveryClient($httpClient, $psr17);
+        $tokenEndpoint = new TokenEndpointClient($httpClient, $psr17, $psr17);
+        $idTokenValidator = new IdTokenValidator(new JwksProvider($httpClient, $psr17), $this->clock);
+
+        $this->oidcStateSigner = new SignedAuthorizationState($config->oidcStateSecret);
+        $this->startOidcLogin = new StartOidcLogin($providers, $discovery, $this->oidcStateSigner, $this->clock);
+        $this->completeOidcLogin = new CompleteOidcLogin(
+            $providers,
+            $discovery,
+            $this->oidcStateSigner,
+            $tokenEndpoint,
+            $idTokenValidator,
+            $users,
+            $externalIdentities,
+            $sessions,
+            $tokens,
+            $ids,
+            $this->clock,
+            $policy,
+            $transactions,
+        );
+        $this->beginExternalIdentityLink = new BeginExternalIdentityLink(
+            $users,
+            $credentials,
+            $hasher,
+            $this->startOidcLogin,
+        );
+        $this->linkExternalIdentity = new LinkExternalIdentity(
+            $providers,
+            $discovery,
+            $this->oidcStateSigner,
+            $tokenEndpoint,
+            $idTokenValidator,
+            $externalIdentities,
+            $this->clock,
+        );
+        $this->unlinkExternalIdentity = new UnlinkExternalIdentity(
+            $users,
+            $credentials,
+            $externalIdentities,
+            $sessions,
+            $hasher,
+            $this->clock,
+            $transactions,
+        );
+        $this->listExternalIdentities = new ListExternalIdentities($externalIdentities);
     }
 }

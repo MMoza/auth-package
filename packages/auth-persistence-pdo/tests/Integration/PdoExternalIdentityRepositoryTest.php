@@ -104,6 +104,44 @@ final class PdoExternalIdentityRepositoryTest extends DatabaseTestCase
         $this->repository->add($this->identity('0193a5f0-0000-7000-8000-000000000099', 'google', '1092837465'));
     }
 
+    public function testFindsEveryIdentityOfAUser(): void
+    {
+        $this->repository->add($this->identity(self::USER_ID, 'google', '1092837465'));
+        $this->repository->add($this->identity(self::USER_ID, 'microsoft', 'another-subject'));
+        $this->repository->add($this->identity(self::OTHER_USER_ID, 'google', 'other-subject'));
+
+        $found = $this->repository->findByUserId(UserId::fromString(self::USER_ID));
+
+        self::assertCount(2, $found);
+        self::assertSame(['google', 'microsoft'], array_map(
+            static fn (ExternalIdentity $identity): string => $identity->providerId()->toString(),
+            $found,
+        ));
+    }
+
+    public function testRemovesAnIdentity(): void
+    {
+        $identity = $this->identity(self::USER_ID, 'google', '1092837465');
+        $this->repository->add($identity);
+
+        $this->repository->remove($identity);
+
+        self::assertNull($this->repository->findByProviderAndSubject(
+            ProviderId::fromString('google'),
+            ExternalSubject::fromString('1092837465'),
+        ));
+        self::assertSame([], $this->repository->findByUserId(UserId::fromString(self::USER_ID)));
+    }
+
+    public function testRemovingAnUnknownIdentityChangesNothing(): void
+    {
+        $this->repository->add($this->identity(self::USER_ID, 'google', '1092837465'));
+
+        $this->repository->remove($this->identity(self::USER_ID, 'google', 'unknown-subject'));
+
+        self::assertCount(1, $this->repository->findByUserId(UserId::fromString(self::USER_ID)));
+    }
+
     private function seedUser(string $id, string $email): void
     {
         (new PdoUserRepository(self::$pdo))->add(User::register(

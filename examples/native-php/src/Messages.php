@@ -22,4 +22,13 @@ final class Messages
     public const string ACCOUNT_CREATED = 'Cuenta creada. Ya puedes iniciar sesión.';
     public const string LOGGED_OUT = 'Sesión cerrada.';
     public const string PASSWORD_CHANGED = 'Contraseña actualizada. Inicia sesión de nuevo.';
+    public const string OIDC_UNAVAILABLE = 'El proveedor de identidad no está disponible en este momento.';
+    public const string OIDC_FAILED = 'No se ha podido completar la autenticación con el proveedor.';
+    public const string OIDC_LINKING_REQUIRED = 'Ya existe una cuenta con ese email. Inicia sesión con tu contraseña y vincula el proveedor desde tu perfil.';
+    public const string OIDC_ALREADY_LINKED = 'Esa identidad ya está vinculada a otra cuenta.';
+    public const string OIDC_LINKED = 'Identidad vinculada.';
+    public const string IDENTITY_UNLINKED = 'Identidad desvinculada. Inicia sesión de nuevo.';
+    public const string LINK_EXPIRED = 'La vinculación ha caducado. Inténtalo de nuevo desde tu perfil.';
+    public const string LOCAL_PASSWORD_REQUIRED = 'Tu cuenta no tiene contraseña local, así que no puede vincular ni desvincular identidades.';
+    public const string IDENTITY_NOT_LINKED = 'Esa identidad no está vinculada a tu cuenta.';
 }

@@ -9,6 +9,7 @@ use PhpAuth\Core\Domain\Identity\DuplicateExternalIdentityException;
 use PhpAuth\Core\Domain\Identity\ExternalIdentity;
 use PhpAuth\Core\Domain\Identity\ExternalSubject;
 use PhpAuth\Core\Domain\Identity\ProviderId;
+use PhpAuth\Core\Domain\Identity\UserId;
 
 /**
  * Repository that behaves as if another callback linked the same identity
@@ -27,6 +28,11 @@ final class ConcurrentLinkRepository implements ExternalIdentityRepositoryInterf
         return $this->inner->findByProviderAndSubject($providerId, $subject);
     }
 
+    public function findByUserId(UserId $userId): array
+    {
+        return $this->inner->findByUserId($userId);
+    }
+
     public function add(ExternalIdentity $identity): void
     {
         $this->inner->add($identity);
@@ -36,5 +42,10 @@ final class ConcurrentLinkRepository implements ExternalIdentityRepositoryInterf
 
             throw new DuplicateExternalIdentityException('The external identity is already linked.');
         }
+    }
+
+    public function remove(ExternalIdentity $identity): void
+    {
+        $this->inner->remove($identity);
     }
 }

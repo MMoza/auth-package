@@ -1,0 +1,42 @@
+{
+  "realm": "php-auth",
+  "enabled": true,
+  "clients": [
+    {
+      "clientId": "php-auth-example",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "php-auth-example-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "http://127.0.0.1:8081/oidc/keycloak/callback"
+      ],
+      "webOrigins": [
+        "http://127.0.0.1:8081"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "demo",
+      "enabled": true,
+      "email": "demo@example.com",
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "User",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo-password-123",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

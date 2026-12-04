@@ -5,12 +5,12 @@ y adaptadores separados. El objetivo inicial es la autenticación local
 (registro, login, sesiones stateful y revocación); la evolución prevista es un
 cliente OpenID Connect y, más adelante, un proveedor de identidad propio.
 
-> **Estado: primera iteración del cliente OIDC.**
+> **Estado: cliente OIDC con vinculación de identidades.**
 > El MVP de autenticación local está completo, con su aplicación de ejemplo en
 > `examples/native-php`. El paquete `auth-oidc-client` implementa el flujo de
-> código de autorización con PKCE, la validación del ID Token y el
-> aprovisionamiento de cuentas a partir de identidades externas. La vinculación
-> y la desvinculación de identidades llegan en la segunda iteración.
+> código de autorización con PKCE, la validación del ID Token, el
+> aprovisionamiento de cuentas y la vinculación y desvinculación de identidades
+> externas, probados contra Keycloak. Todavía no hay adaptadores de framework.
 
 ## Paquetes
 

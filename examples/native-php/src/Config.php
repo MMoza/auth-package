@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace PhpAuth\Example\NativePhp;
 
+use PhpAuth\Oidc\Provider\OidcProvider;
 use RuntimeException;
 
 final readonly class Config
 {
+    /**
+     * @param list<OidcProvider> $oidcProviders
+     */
     public function __construct(
         public string $dsn,
         public string $dbUsername,
@@ -21,6 +25,9 @@ final readonly class Config
         public int $absoluteLifetimeSeconds,
         public int $idleTimeoutSeconds,
         public string $templatesDirectory,
+        public string $oidcStateCookieName,
+        public string $oidcStateSecret,
+        public array $oidcProviders,
     ) {
     }
 

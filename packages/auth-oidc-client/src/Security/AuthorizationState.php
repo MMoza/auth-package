@@ -8,10 +8,14 @@ use DateInterval;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use PhpAuth\Core\Domain\Identity\ProviderId;
+use PhpAuth\Core\Domain\Identity\UserId;
 
 /**
  * Data of an authorization request that must survive until the callback:
  * the provider, the CSRF state, the nonce and the PKCE verifier.
+ *
+ * When the flow links an identity to an existing account, it also carries the
+ * local user, so that the callback cannot link anything to another account.
  *
  * It is carried by the application in a signed cookie (ADR 0018).
  */
@@ -24,11 +28,16 @@ final readonly class AuthorizationState
         public string $codeVerifier,
         public DateTimeImmutable $issuedAt,
         public DateTimeImmutable $expiresAt,
+        public ?UserId $linkUserId,
     ) {
     }
 
-    public static function create(ProviderId $providerId, DateTimeImmutable $now, int $ttlSeconds): self
-    {
+    public static function create(
+        ProviderId $providerId,
+        DateTimeImmutable $now,
+        int $ttlSeconds,
+        ?UserId $linkUserId = null,
+    ): self {
         if ($ttlSeconds < 1) {
             throw new InvalidArgumentException('The authorization state must live at least one second.');
         }
@@ -40,6 +49,7 @@ final readonly class AuthorizationState
             Pkce::generateVerifier(),
             $now,
             $now->add(new DateInterval('PT' . $ttlSeconds . 'S')),
+            $linkUserId,
         );
     }
 
@@ -59,6 +69,8 @@ final readonly class AuthorizationState
             throw new InvalidArgumentException('The authorization state has expired.');
         }
 
+        $link = $values['link'] ?? '';
+
         return new self(
             $providerId,
             self::token($values, 'state'),
@@ -66,6 +78,7 @@ final readonly class AuthorizationState
             self::token($values, 'verifier'),
             $issuedAt,
             $expiresAt,
+            $link === '' ? null : UserId::fromString($link),
         );
     }
 
@@ -81,6 +94,7 @@ final readonly class AuthorizationState
             'verifier' => $this->codeVerifier,
             'iat' => (string) $this->issuedAt->getTimestamp(),
             'exp' => (string) $this->expiresAt->getTimestamp(),
+            'link' => $this->linkUserId?->toString() ?? '',
         ];
     }
 

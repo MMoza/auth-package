@@ -64,8 +64,42 @@ la política de expiración de sesión, se editan en `config/config.php`.
 | `GET`, `POST` | `/register` | Crear cuenta |
 | `GET`, `POST` | `/login` | Iniciar sesión |
 | `POST` | `/logout` | Cerrar la sesión actual |
-| `GET` | `/profile` | Zona protegida |
+| `GET` | `/profile` | Zona protegida, identidades vinculadas |
 | `GET`, `POST` | `/profile/password` | Cambiar la contraseña |
+| `POST` | `/profile/identities/link` | Empezar a vincular un proveedor |
+| `POST` | `/profile/identities/unlink` | Desvincular un proveedor |
+| `GET` | `/oidc/{proveedor}` | Empezar el login federado |
+| `GET` | `/oidc/{proveedor}/callback` | Callback del proveedor |
+
+## OpenID Connect
+
+El `docker-compose.yml` de la raíz levanta un Keycloak de desarrollo en
+`http://localhost:8082`, con el realm `php-auth` importado desde
+`docker/keycloak/realm.json`. Trae un cliente confidencial, `php-auth-example`,
+y un usuario de prueba: `demo` / `demo-password-123`, con el email
+`demo@example.com` verificado.
+
+Para probar el login federado:
+
+1. Abre `/login` y pulsa el enlace del proveedor `keycloak`.
+2. Autentícate en Keycloak. La aplicación crea la cuenta local y la sesión.
+3. Cierra sesión, regístrate en la aplicación con `demo@example.com` y vuelve a
+   entrar con Keycloak: la aplicación no vincula por email y responde que ya
+   existe una cuenta.
+4. Inicia sesión con la contraseña, ve a `/profile` y vincula el proveedor con
+   la contraseña actual. A partir de ahí, el login federado entra en esa cuenta.
+5. Desvincular exige también la contraseña y revoca todas las sesiones.
+
+El estado del flujo (`state`, `nonce` y `code_verifier`) viaja en la cookie
+`php_auth_oidc_state`, firmada con HMAC-SHA256, `HttpOnly`, `SameSite=Lax`,
+`Secure` y con 10 minutos de caducidad. El proveedor, los nombres de las
+cookies y el secreto del estado se configuran en `config/config.php` o con las
+variables `PHP_AUTH_OIDC_ISSUER`, `PHP_AUTH_OIDC_CLIENT_ID`,
+`PHP_AUTH_OIDC_CLIENT_SECRET`, `PHP_AUTH_OIDC_REDIRECT_URI` y
+`PHP_AUTH_OIDC_STATE_SECRET`.
+
+El secreto del estado que trae la configuración es solo para desarrollo: en
+producción hay que sustituirlo por uno aleatorio de al menos 32 bytes.
 
 ## Seguridad
 
@@ -83,6 +117,9 @@ Las decisiones están en el [ADR 0015](../../docs/adr/0015-token-transport-and-c
 - **Rate limiting**: ventana fija en `var/rate-limit/`, por IP desde la
   aplicación y por email desde los casos de uso. Al superar el límite se
   responde `429`. En producción se usaría Redis o APCu.
+- **Vinculación de identidades**: nunca por coincidencia de email. Vincular y
+  desvincular exigen la contraseña actual, y desvincular revoca todas las
+  sesiones. Las cuentas sin contraseña local no pueden hacerlo.
 - **Cabeceras**: CSP, `X-Content-Type-Options`, `X-Frame-Options`,
   `Referrer-Policy` y HSTS cuando hay HTTPS.
 - **Plantillas**: todo valor impreso pasa por `e()`, que escapa con

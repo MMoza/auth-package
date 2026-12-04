@@ -17,4 +17,13 @@
     <button type="submit">Iniciar sesión</button>
 </form>
 
+<?php if ($oidcProviders !== []) { ?>
+    <h2>O inicia sesión con un proveedor</h2>
+    <ul>
+        <?php foreach ($oidcProviders as $provider) { ?>
+            <li><a href="/oidc/<?= e($provider) ?>"><?= e($provider) ?></a></li>
+        <?php } ?>
+    </ul>
+<?php } ?>
+
 <p><a href="/register">Crear una cuenta</a></p>
