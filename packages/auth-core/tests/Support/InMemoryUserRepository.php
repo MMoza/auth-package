@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PhpAuth\Core\Tests\Support;
+
+use PhpAuth\Core\Contracts\Persistence\UserRepositoryInterface;
+use PhpAuth\Core\Domain\Identity\Email;
+use PhpAuth\Core\Domain\Identity\User;
+use PhpAuth\Core\Domain\Identity\UserId;
+use Throwable;
+
+final class InMemoryUserRepository implements UserRepositoryInterface
+{
+    /** @var array<string, User> */
+    private array $users = [];
+
+    private ?Throwable $addFailure = null;
+
+    public function __construct(private readonly OperationLog $log)
+    {
+    }
+
+    public function findByEmail(Email $email): ?User
+    {
+        $this->log->record('users.findByEmail');
+
+        foreach ($this->users as $user) {
+            if ($user->email()->equals($email)) {
+                return $user;
+            }
+        }
+
+        return null;
+    }
+
+    public function add(User $user): void
+    {
+        $this->log->record('users.add');
+
+        if ($this->addFailure !== null) {
+            $failure = $this->addFailure;
+            $this->addFailure = null;
+
+            throw $failure;
+        }
+
+        $this->users[$user->id()->toString()] = $user;
+    }
+
+    /**
+     * Makes the next call to add() fail, for example with a duplicate email
+     * exception, as a database unique constraint would.
+     */
+    public function failNextAddWith(Throwable $failure): void
+    {
+        $this->addFailure = $failure;
+    }
+
+    public function findById(UserId $id): ?User
+    {
+        return $this->users[$id->toString()] ?? null;
+    }
+
+    /**
+     * @return list<User>
+     */
+    public function all(): array
+    {
+        return array_values($this->users);
+    }
+}

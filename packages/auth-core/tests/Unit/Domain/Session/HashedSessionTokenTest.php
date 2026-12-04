@@ -7,7 +7,7 @@ namespace PhpAuth\Core\Tests\Unit\Domain\Session;
 use PhpAuth\Core\Domain\Session\HashedSessionToken;
 use PhpAuth\Core\Domain\Session\InvalidSessionTokenException;
 use PhpAuth\Core\Domain\Session\SessionToken;
-use PhpAuth\Core\Tests\Support\SessionTokenFactory;
+use PhpAuth\Core\Security\RandomSessionTokenGenerator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -26,8 +26,8 @@ final class HashedSessionTokenTest extends TestCase
 
     public function testDifferentTokensProduceDifferentHashes(): void
     {
-        $first = HashedSessionToken::fromToken(SessionTokenFactory::create());
-        $second = HashedSessionToken::fromToken(SessionTokenFactory::create());
+        $first = HashedSessionToken::fromToken((new RandomSessionTokenGenerator())->generate());
+        $second = HashedSessionToken::fromToken((new RandomSessionTokenGenerator())->generate());
 
         self::assertFalse($first->equals($second));
     }

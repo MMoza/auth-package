@@ -6,7 +6,7 @@ namespace PhpAuth\Core\Tests\Unit\Domain\Session;
 
 use PhpAuth\Core\Domain\Session\InvalidSessionTokenException;
 use PhpAuth\Core\Domain\Session\SessionToken;
-use PhpAuth\Core\Tests\Support\SessionTokenFactory;
+use PhpAuth\Core\Security\RandomSessionTokenGenerator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -23,7 +23,7 @@ final class SessionTokenTest extends TestCase
 
     public function testAcceptsGeneratedToken(): void
     {
-        $token = SessionTokenFactory::create();
+        $token = (new RandomSessionTokenGenerator())->generate();
 
         self::assertSame(43, strlen($token->toString()));
     }
@@ -31,7 +31,7 @@ final class SessionTokenTest extends TestCase
     public function testEquality(): void
     {
         self::assertTrue(SessionToken::fromString(self::VALID)->equals(SessionToken::fromString(self::VALID)));
-        self::assertFalse(SessionToken::fromString(self::VALID)->equals(SessionTokenFactory::create()));
+        self::assertFalse(SessionToken::fromString(self::VALID)->equals((new RandomSessionTokenGenerator())->generate()));
     }
 
     public function testValueIsRedactedWhenDumped(): void

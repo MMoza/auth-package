@@ -5,10 +5,11 @@ y adaptadores separados. El objetivo inicial es la autenticación local
 (registro, login, sesiones stateful y revocación); la evolución prevista es un
 cliente OpenID Connect y, más adelante, un proveedor de identidad propio.
 
-> **Estado: Sprint 1 — Dominio.**
-> El core contiene el modelo de dominio (identidad, credenciales y sesiones), el
-> reloj y el generador de UUID v7, con sus tests. Todavía no hay casos de uso,
-> persistencia ni aplicación de ejemplo.
+> **Estado: Sprint 2 — Aplicación.**
+> El core contiene el modelo de dominio, los contratos de persistencia,
+> seguridad, reloj y transacciones, las implementaciones nativas y los casos de
+> uso `RegisterUser` y `LoginUser`, con sus tests. Todavía no hay persistencia
+> ni aplicación de ejemplo.
 
 ## Paquetes
 

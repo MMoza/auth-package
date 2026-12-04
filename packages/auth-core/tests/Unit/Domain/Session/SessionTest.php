@@ -13,7 +13,7 @@ use PhpAuth\Core\Domain\Session\SessionExpirationPolicy;
 use PhpAuth\Core\Domain\Session\SessionId;
 use PhpAuth\Core\Domain\Session\SessionNotValidException;
 use PhpAuth\Core\Domain\Shared\InvalidTimestampException;
-use PhpAuth\Core\Tests\Support\SessionTokenFactory;
+use PhpAuth\Core\Security\RandomSessionTokenGenerator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -48,7 +48,7 @@ final class SessionTest extends TestCase
 
     public function testExposesIdentityAndTokenHash(): void
     {
-        $tokenHash = HashedSessionToken::fromToken(SessionTokenFactory::create());
+        $tokenHash = HashedSessionToken::fromToken((new RandomSessionTokenGenerator())->generate());
 
         $session = Session::start(
             SessionId::fromString(self::SESSION_ID),
@@ -171,7 +171,7 @@ final class SessionTest extends TestCase
         $session = Session::reconstitute(
             SessionId::fromString(self::SESSION_ID),
             UserId::fromString(self::USER_ID),
-            HashedSessionToken::fromToken(SessionTokenFactory::create()),
+            HashedSessionToken::fromToken((new RandomSessionTokenGenerator())->generate()),
             $this->now,
             $lastActivityAt,
             $expiresAt,
@@ -195,7 +195,7 @@ final class SessionTest extends TestCase
         Session::reconstitute(
             SessionId::fromString(self::SESSION_ID),
             UserId::fromString(self::USER_ID),
-            HashedSessionToken::fromToken(SessionTokenFactory::create()),
+            HashedSessionToken::fromToken((new RandomSessionTokenGenerator())->generate()),
             $this->now,
             $lastActivityAt,
             $expiresAt,
@@ -224,7 +224,7 @@ final class SessionTest extends TestCase
         return Session::start(
             SessionId::fromString(self::SESSION_ID),
             UserId::fromString(self::USER_ID),
-            HashedSessionToken::fromToken(SessionTokenFactory::create()),
+            HashedSessionToken::fromToken((new RandomSessionTokenGenerator())->generate()),
             $this->now,
             $policy,
         );
