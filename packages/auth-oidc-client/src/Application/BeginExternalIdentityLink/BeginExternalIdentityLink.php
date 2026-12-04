@@ -16,6 +16,7 @@ use PhpAuth\Oidc\Application\StartOidcLogin\StartOidcLogin;
 use PhpAuth\Oidc\Application\StartOidcLogin\StartOidcLoginRequest;
 use PhpAuth\Oidc\Application\StartOidcLogin\StartOidcLoginResult;
 use PhpAuth\Oidc\Exception\LocalPasswordRequiredException;
+use PhpAuth\Oidc\Security\FlowPurpose;
 
 /**
  * Starts a flow that links an external identity to the authenticated account.
@@ -69,6 +70,10 @@ final readonly class BeginExternalIdentityLink
             throw new InvalidCredentialsException('The current password is not valid.');
         }
 
-        return $this->startOidcLogin->execute(new StartOidcLoginRequest($request->providerId, $userId->toString()));
+        return $this->startOidcLogin->execute(new StartOidcLoginRequest(
+            $request->providerId,
+            FlowPurpose::Link,
+            $userId->toString(),
+        ));
     }
 }

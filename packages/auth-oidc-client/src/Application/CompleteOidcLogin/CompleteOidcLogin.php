@@ -32,6 +32,7 @@ use PhpAuth\Oidc\Exception\InvalidAuthorizationStateException;
 use PhpAuth\Oidc\Provider\DiscoveryClient;
 use PhpAuth\Oidc\Provider\OidcProvider;
 use PhpAuth\Oidc\Provider\ProviderRegistry;
+use PhpAuth\Oidc\Security\FlowPurpose;
 use PhpAuth\Oidc\Security\SignedAuthorizationState;
 use PhpAuth\Oidc\Token\IdTokenClaims;
 use PhpAuth\Oidc\Token\IdTokenValidator;
@@ -73,6 +74,10 @@ final readonly class CompleteOidcLogin
         $provider = $this->providers->get(ProviderId::fromString($request->providerId));
         $now = $this->clock->now();
         $state = $this->stateSigner->decode($request->stateCookieValue, $provider->id, $now);
+
+        if ($state->purpose !== FlowPurpose::Authenticate) {
+            throw new InvalidAuthorizationStateException('The authorization state does not belong to an authentication flow.');
+        }
 
         if (!hash_equals($state->state, $request->state)) {
             throw new InvalidAuthorizationStateException('The authorization state does not match the callback.');

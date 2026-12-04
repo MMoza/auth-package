@@ -44,14 +44,13 @@ final readonly class SignedAuthorizationState
     }
 
     /**
-     * Tells whether the flow links an identity to an existing account, instead
-     * of authenticating.
+     * Returns the purpose of the flow.
      *
      * @throws InvalidAuthorizationStateException when the value is not a valid state for this provider
      */
-    public function isLinkingFlow(string $value, ProviderId $providerId, DateTimeImmutable $now): bool
+    public function purposeOf(string $value, ProviderId $providerId, DateTimeImmutable $now): FlowPurpose
     {
-        return $this->decode($value, $providerId, $now)->linkUserId !== null;
+        return $this->decode($value, $providerId, $now)->purpose;
     }
 
     /**

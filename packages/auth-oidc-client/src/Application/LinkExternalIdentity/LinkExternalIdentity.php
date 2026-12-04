@@ -13,6 +13,7 @@ use PhpAuth\Oidc\Exception\ExternalIdentityAlreadyLinkedException;
 use PhpAuth\Oidc\Exception\InvalidAuthorizationStateException;
 use PhpAuth\Oidc\Provider\DiscoveryClient;
 use PhpAuth\Oidc\Provider\ProviderRegistry;
+use PhpAuth\Oidc\Security\FlowPurpose;
 use PhpAuth\Oidc\Security\SignedAuthorizationState;
 use PhpAuth\Oidc\Token\IdTokenValidator;
 use PhpAuth\Oidc\Token\TokenEndpointClient;
@@ -47,11 +48,11 @@ final readonly class LinkExternalIdentity
         $now = $this->clock->now();
         $state = $this->stateSigner->decode($request->stateCookieValue, $provider->id, $now);
 
-        if ($state->linkUserId === null) {
+        if ($state->purpose !== FlowPurpose::Link || $state->accountUserId === null) {
             throw new InvalidAuthorizationStateException('The authorization state does not belong to a linking flow.');
         }
 
-        if (!hash_equals($state->linkUserId->toString(), $request->authenticatedUserId)) {
+        if (!hash_equals($state->accountUserId->toString(), $request->authenticatedUserId)) {
             throw new InvalidAuthorizationStateException('The linking flow belongs to another user.');
         }
 
@@ -69,7 +70,7 @@ final readonly class LinkExternalIdentity
             $tokens->accessToken,
         );
 
-        $userId = $state->linkUserId;
+        $userId = $state->accountUserId;
         $existing = $this->externalIdentities->findByProviderAndSubject($provider->id, $claims->subject);
 
         if ($existing !== null) {

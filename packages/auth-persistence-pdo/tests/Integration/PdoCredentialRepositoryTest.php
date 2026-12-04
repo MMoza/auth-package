@@ -9,6 +9,7 @@ use DateTimeZone;
 use PDOException;
 use PhpAuth\Core\Domain\Credentials\Credential;
 use PhpAuth\Core\Domain\Credentials\CredentialId;
+use PhpAuth\Core\Domain\Credentials\DuplicateCredentialException;
 use PhpAuth\Core\Domain\Credentials\HashedPassword;
 use PhpAuth\Core\Domain\Identity\Email;
 use PhpAuth\Core\Domain\Identity\User;
@@ -79,7 +80,7 @@ final class PdoCredentialRepositoryTest extends DatabaseTestCase
     {
         $this->repository->add($this->credential());
 
-        $this->expectException(PDOException::class);
+        $this->expectException(DuplicateCredentialException::class);
 
         $this->repository->add(Credential::create(
             CredentialId::fromString('0193a5f0-0000-7000-8000-000000000003'),

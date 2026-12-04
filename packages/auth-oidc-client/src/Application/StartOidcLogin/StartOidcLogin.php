@@ -34,10 +34,16 @@ final readonly class StartOidcLogin
     {
         $provider = $this->providers->get(ProviderId::fromString($request->providerId));
         $document = $this->discovery->documentFor($provider);
-        $linkUserId = $request->linkUserId === null ? null : UserId::fromString($request->linkUserId);
-        $state = AuthorizationState::create($provider->id, $this->clock->now(), $this->stateTtlSeconds, $linkUserId);
+        $accountUserId = $request->accountUserId === null ? null : UserId::fromString($request->accountUserId);
+        $state = AuthorizationState::create(
+            $provider->id,
+            $this->clock->now(),
+            $this->stateTtlSeconds,
+            $request->purpose,
+            $accountUserId,
+        );
 
-        $query = http_build_query([
+        $parameters = [
             'response_type' => 'code',
             'client_id' => $provider->clientId,
             'redirect_uri' => $provider->redirectUri,
@@ -46,12 +52,18 @@ final readonly class StartOidcLogin
             'nonce' => $state->nonce,
             'code_challenge' => Pkce::challenge($state->codeVerifier),
             'code_challenge_method' => 'S256',
-        ]);
+        ];
+
+        if ($request->purpose->requiresFreshProviderAuthentication()) {
+            // The provider must authenticate the user again, because this flow
+            // grants a new way to access the account (ADR 0019).
+            $parameters['max_age'] = '0';
+        }
 
         $separator = str_contains($document->authorizationEndpoint, '?') ? '&' : '?';
 
         return new StartOidcLoginResult(
-            $document->authorizationEndpoint . $separator . $query,
+            $document->authorizationEndpoint . $separator . http_build_query($parameters),
             $this->stateSigner->encode($state),
         );
     }

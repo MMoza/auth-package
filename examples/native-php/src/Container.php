@@ -7,6 +7,7 @@ namespace PhpAuth\Example\NativePhp;
 use GuzzleHttp\Client as GuzzleClient;
 use GuzzleHttp\Psr7\HttpFactory;
 use PhpAuth\Core\Application\ChangePassword\ChangePassword;
+use PhpAuth\Core\Application\HasLocalPassword\HasLocalPassword;
 use PhpAuth\Core\Application\Login\LoginUser;
 use PhpAuth\Core\Application\Logout\LogoutUser;
 use PhpAuth\Core\Application\Register\RegisterUser;
@@ -20,14 +21,18 @@ use PhpAuth\Example\NativePhp\Security\CsrfGuard;
 use PhpAuth\Example\NativePhp\Security\CsrfToken;
 use PhpAuth\Example\NativePhp\Security\FileRateLimiter;
 use PhpAuth\Oidc\Application\BeginExternalIdentityLink\BeginExternalIdentityLink;
+use PhpAuth\Oidc\Application\BeginPasswordSetup\BeginPasswordSetup;
 use PhpAuth\Oidc\Application\CompleteOidcLogin\CompleteOidcLogin;
 use PhpAuth\Oidc\Application\LinkExternalIdentity\LinkExternalIdentity;
 use PhpAuth\Oidc\Application\ListExternalIdentities\ListExternalIdentities;
+use PhpAuth\Oidc\Application\SetLocalPassword\SetLocalPassword;
 use PhpAuth\Oidc\Application\StartOidcLogin\StartOidcLogin;
 use PhpAuth\Oidc\Application\UnlinkExternalIdentity\UnlinkExternalIdentity;
+use PhpAuth\Oidc\Application\VerifyPasswordSetup\VerifyPasswordSetup;
 use PhpAuth\Oidc\Provider\DiscoveryClient;
 use PhpAuth\Oidc\Provider\ProviderRegistry;
 use PhpAuth\Oidc\Security\SignedAuthorizationState;
+use PhpAuth\Oidc\Security\SignedPasswordSetupProof;
 use PhpAuth\Oidc\Token\IdTokenValidator;
 use PhpAuth\Oidc\Token\JwksProvider;
 use PhpAuth\Oidc\Token\TokenEndpointClient;
@@ -76,6 +81,14 @@ final class Container
     public readonly UnlinkExternalIdentity $unlinkExternalIdentity;
 
     public readonly ListExternalIdentities $listExternalIdentities;
+
+    public readonly HasLocalPassword $hasLocalPassword;
+
+    public readonly BeginPasswordSetup $beginPasswordSetup;
+
+    public readonly VerifyPasswordSetup $verifyPasswordSetup;
+
+    public readonly SetLocalPassword $setLocalPassword;
 
     public function __construct(public readonly Config $config)
     {
@@ -187,5 +200,34 @@ final class Container
             $transactions,
         );
         $this->listExternalIdentities = new ListExternalIdentities($externalIdentities);
+        $this->hasLocalPassword = new HasLocalPassword($credentials);
+
+        $proofs = new SignedPasswordSetupProof($config->oidcStateSecret);
+        $this->beginPasswordSetup = new BeginPasswordSetup(
+            $users,
+            $credentials,
+            $externalIdentities,
+            $this->startOidcLogin,
+        );
+        $this->verifyPasswordSetup = new VerifyPasswordSetup(
+            $providers,
+            $discovery,
+            $this->oidcStateSigner,
+            $tokenEndpoint,
+            $idTokenValidator,
+            $users,
+            $externalIdentities,
+            $proofs,
+            $this->clock,
+        );
+        $this->setLocalPassword = new SetLocalPassword(
+            $proofs,
+            $users,
+            $credentials,
+            $hasher,
+            $ids,
+            $this->clock,
+            $transactions,
+        );
     }
 }

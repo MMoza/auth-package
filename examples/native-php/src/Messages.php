@@ -31,4 +31,7 @@ final class Messages
     public const string LINK_EXPIRED = 'La vinculación ha caducado. Inténtalo de nuevo desde tu perfil.';
     public const string LOCAL_PASSWORD_REQUIRED = 'Tu cuenta no tiene contraseña local, así que no puede vincular ni desvincular identidades.';
     public const string IDENTITY_NOT_LINKED = 'Esa identidad no está vinculada a tu cuenta.';
+    public const string PASSWORD_SET = 'Contraseña establecida. Ya puedes iniciar sesión con ella.';
+    public const string PASSWORD_ALREADY_SET = 'Tu cuenta ya tiene una contraseña local.';
+    public const string PASSWORD_SETUP_EXPIRED = 'La verificación con el proveedor ha caducado. Inténtalo de nuevo.';
 }

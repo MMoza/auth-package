@@ -19,14 +19,16 @@ use PhpAuth\Oidc\Application\CompleteOidcLogin\CompleteOidcLoginRequest;
 use PhpAuth\Oidc\Application\CompleteOidcLogin\LinkingRequired;
 use PhpAuth\Oidc\Application\LinkExternalIdentity\LinkExternalIdentityRequest;
 use PhpAuth\Oidc\Application\StartOidcLogin\StartOidcLoginRequest;
+use PhpAuth\Oidc\Application\VerifyPasswordSetup\VerifyPasswordSetupRequest;
 use PhpAuth\Oidc\Exception\ExternalIdentityAlreadyLinkedException;
 use PhpAuth\Oidc\Exception\InvalidAuthorizationStateException;
 use PhpAuth\Oidc\Exception\OidcException;
 use PhpAuth\Oidc\Exception\UnknownProviderException;
+use PhpAuth\Oidc\Security\FlowPurpose;
 
 /**
- * Start and callback of the OpenID Connect flow, for both authentication and
- * linking an identity to the current account.
+ * Start and callback of the OpenID Connect flow, for authentication, for
+ * linking an identity and for setting a password.
  */
 final readonly class OidcController
 {
@@ -63,7 +65,7 @@ final readonly class OidcController
         $clearState = Cookie::deletion($this->container->config->oidcStateCookieName, $request->secure());
 
         try {
-            $isLinking = $this->container->oidcStateSigner->isLinkingFlow(
+            $purpose = $this->container->oidcStateSigner->purposeOf(
                 $stateCookie,
                 ProviderId::fromString($providerId),
                 $this->container->clock->now(),
@@ -72,11 +74,11 @@ final readonly class OidcController
             return $this->failure($clearState, Messages::OIDC_FAILED, 400);
         }
 
-        if ($isLinking) {
-            return $this->link($request, $providerId, $stateCookie, $session, $clearState);
-        }
-
-        return $this->authenticate($request, $providerId, $stateCookie, $clearState);
+        return match ($purpose) {
+            FlowPurpose::Authenticate => $this->authenticate($request, $providerId, $stateCookie, $clearState),
+            FlowPurpose::Link => $this->link($request, $providerId, $stateCookie, $session, $clearState),
+            FlowPurpose::SetPassword => $this->setupPassword($request, $providerId, $stateCookie, $session, $clearState),
+        };
     }
 
     private function link(
@@ -105,6 +107,36 @@ final readonly class OidcController
         }
 
         return Response::redirect('/profile?linked=1')->withCookie($clearState);
+    }
+
+    private function setupPassword(
+        Request $request,
+        string $providerId,
+        string $stateCookie,
+        ?ValidateSessionResult $session,
+        Cookie $clearState,
+    ): Response {
+        if ($session === null) {
+            return Response::redirect('/login?link-expired=1')->withCookie($clearState);
+        }
+
+        try {
+            $proof = $this->container->verifyPasswordSetup->execute(new VerifyPasswordSetupRequest(
+                $providerId,
+                $request->query('code') ?? '',
+                $request->query('state') ?? '',
+                $stateCookie,
+                $session->userId->toString(),
+            ));
+        } catch (OidcException | UserCannotAuthenticateException) {
+            return $this->failure($clearState, Messages::OIDC_FAILED, 400);
+        }
+
+        return $this->pages->render($request, 'set-password', [
+            'title' => 'Establecer contraseña',
+            'proof' => $proof,
+            'error' => null,
+        ])->withCookie($clearState);
     }
 
     private function authenticate(Request $request, string $providerId, string $stateCookie, Cookie $clearState): Response

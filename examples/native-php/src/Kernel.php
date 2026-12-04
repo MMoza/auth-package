@@ -93,6 +93,12 @@ final readonly class Kernel
             'POST /profile/identities/unlink' => $session === null
                 ? Response::redirect('/login')
                 : $profile->unlink($request, $session),
+            'POST /profile/password/setup' => $session === null
+                ? Response::redirect('/login')
+                : $profile->beginPasswordSetup($request, $session),
+            'POST /profile/password/set' => $session === null
+                ? Response::redirect('/login')
+                : $profile->setLocalPassword($request, $session),
             default => Response::html($this->container->pages->renderError(Messages::NOT_FOUND), 404),
         };
     }

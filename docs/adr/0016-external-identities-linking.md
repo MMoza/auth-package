@@ -39,7 +39,7 @@ pendiente el proceso de vinculación y desvinculación.
 - `LinkingRequired` es un resultado esperado, no una excepción: la aplicación
   decide cómo pedir el inicio de sesión local.
 - Una cuenta creada por SSO no puede añadir ni quitar proveedores hasta que
-  tenga contraseña. Es una limitación consciente frente al riesgo de que una
-  sesión robada añada acceso permanente.
+  tenga contraseña. Para establecela existe el flujo de ADR 0019, que exige una
+  autenticación fresca en el proveedor.
 - La vinculación y la desvinculación se implementan con `BeginExternalIdentityLink`,
   `LinkExternalIdentity` y `UnlinkExternalIdentity`.

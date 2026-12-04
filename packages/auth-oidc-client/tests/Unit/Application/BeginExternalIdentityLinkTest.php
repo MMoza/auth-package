@@ -26,6 +26,7 @@ use PhpAuth\Oidc\Application\StartOidcLogin\StartOidcLogin;
 use PhpAuth\Oidc\Exception\LocalPasswordRequiredException;
 use PhpAuth\Oidc\Provider\DiscoveryClient;
 use PhpAuth\Oidc\Provider\ProviderRegistry;
+use PhpAuth\Oidc\Security\FlowPurpose;
 use PhpAuth\Oidc\Security\SignedAuthorizationState;
 use PhpAuth\Oidc\Tests\Support\FakeHttpClient;
 use PhpAuth\Oidc\Tests\Support\TestProvider;
@@ -85,8 +86,9 @@ final class BeginExternalIdentityLinkTest extends TestCase
 
         $state = $this->signer->decode($result->stateCookieValue, TestProvider::providerId(), $this->clock->now());
 
-        self::assertNotNull($state->linkUserId);
-        self::assertTrue($state->linkUserId->equals(UserId::fromString(self::USER_ID)));
+        self::assertSame(FlowPurpose::Link, $state->purpose);
+        self::assertNotNull($state->accountUserId);
+        self::assertTrue($state->accountUserId->equals(UserId::fromString(self::USER_ID)));
         self::assertStringStartsWith(TestProvider::AUTHORIZATION_ENDPOINT, $result->authorizationUrl);
     }
 

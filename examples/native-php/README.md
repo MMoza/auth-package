@@ -66,6 +66,8 @@ la política de expiración de sesión, se editan en `config/config.php`.
 | `POST` | `/logout` | Cerrar la sesión actual |
 | `GET` | `/profile` | Zona protegida, identidades vinculadas |
 | `GET`, `POST` | `/profile/password` | Cambiar la contraseña |
+| `POST` | `/profile/password/setup` | Empezar a establecer una contraseña |
+| `POST` | `/profile/password/set` | Guardar la contraseña nueva |
 | `POST` | `/profile/identities/link` | Empezar a vincular un proveedor |
 | `POST` | `/profile/identities/unlink` | Desvincular un proveedor |
 | `GET` | `/oidc/{proveedor}` | Empezar el login federado |
@@ -82,13 +84,17 @@ y un usuario de prueba: `demo` / `demo-password-123`, con el email
 Para probar el login federado:
 
 1. Abre `/login` y pulsa el enlace del proveedor `keycloak`.
-2. Autentícate en Keycloak. La aplicación crea la cuenta local y la sesión.
-3. Cierra sesión, regístrate en la aplicación con `demo@example.com` y vuelve a
+2. Autentícate en Keycloak. La aplicación crea la cuenta local, sin contraseña,
+   y la sesión.
+3. En `/profile` aparece "Establecer una contraseña": el proveedor vuelve a
+   autenticarte y luego eliges la contraseña. Con ella ya puedes iniciar sesión
+   sin el proveedor.
+4. Cierra sesión, regístrate en la aplicación con `demo@example.com` y vuelve a
    entrar con Keycloak: la aplicación no vincula por email y responde que ya
    existe una cuenta.
-4. Inicia sesión con la contraseña, ve a `/profile` y vincula el proveedor con
+5. Inicia sesión con la contraseña, ve a `/profile` y vincula el proveedor con
    la contraseña actual. A partir de ahí, el login federado entra en esa cuenta.
-5. Desvincular exige también la contraseña y revoca todas las sesiones.
+6. Desvincular exige también la contraseña y revoca todas las sesiones.
 
 El estado del flujo (`state`, `nonce` y `code_verifier`) viaja en la cookie
 `php_auth_oidc_state`, firmada con HMAC-SHA256, `HttpOnly`, `SameSite=Lax`,

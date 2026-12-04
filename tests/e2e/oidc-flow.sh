@@ -14,8 +14,7 @@ set -euo pipefail
 APP_URL="${APP_URL:-http://127.0.0.1:8081}"
 KEYCLOAK_USER="${KEYCLOAK_USER:-demo}"
 KEYCLOAK_PASSWORD="${KEYCLOAK_PASSWORD:-demo-password-123}"
-EMAIL="${EMAIL:-demo@example.com}"
-LOCAL_PASSWORD="${LOCAL_PASSWORD:-correct horse battery staple}"
+NEW_PASSWORD="${NEW_PASSWORD:-another correct horse battery}"
 
 workdir="$(mktemp -d)"
 trap 'rm -rf "$workdir"' EXIT
@@ -33,6 +32,10 @@ check() {
 
 csrf_token() {
     grep -o 'name="_csrf" value="[^"]*"' "$1" | head -1 | sed 's/.*value="//; s/"$//'
+}
+
+hidden_value() {
+    grep -o "name=\"$2\" value=\"[^\"]*\"" "$1" | head -1 | sed 's/.*value="//; s/"$//'
 }
 
 location_of() {
@@ -70,67 +73,105 @@ start_flow() {
     location_of "$workdir/start.txt"
 }
 
-printf '== 1. Local account with the email of the Keycloak user ==\n'
+printf '== 1. Federated login provisions an account without a password ==\n'
 jar1="$workdir/jar1.txt"
-curl -sS -c "$jar1" -o "$workdir/register.html" "$APP_URL/register"
-status="$(curl -sS -b "$jar1" -c "$jar1" -o /dev/null -w '%{http_code}' \
-    --data-urlencode "_csrf=$(csrf_token "$workdir/register.html")" \
-    --data-urlencode "email=$EMAIL" \
-    --data-urlencode "password=$LOCAL_PASSWORD" \
-    "$APP_URL/register")"
-check "local registration" "303" "$status"
-
-printf '== 2. Federated login with an email that already exists ==\n'
 authorization_url="$(start_flow "$jar1" /oidc/keycloak)"
 case "$authorization_url" in
     *code_challenge_method=S256*) check "the authorization URL uses PKCE" "yes" "yes" ;;
     *) check "the authorization URL uses PKCE" "yes" "no" ;;
 esac
 callback_url="$(keycloak_login "$jar1" "$authorization_url")"
-status="$(curl -sS -b "$jar1" -c "$jar1" -o /dev/null -w '%{http_code}' "$callback_url")"
-check "the callback asks for linking instead of linking by email" "409" "$status"
+status="$(curl -sS -b "$jar1" -c "$jar1" -D "$workdir/callback1.txt" -o /dev/null -w '%{http_code}' "$callback_url")"
+check "the callback creates a session" "303" "$status"
+check "the callback returns to the profile" "/profile" "$(location_of "$workdir/callback1.txt")"
+status="$(curl -sS -b "$jar1" -c "$jar1" -o "$workdir/profile1.html" -w '%{http_code}' "$APP_URL/profile")"
+check "the profile is reachable" "200" "$status"
+grep -q 'action="/profile/password/setup"' "$workdir/profile1.html" \
+    && check "the profile offers to set a password" "yes" "yes" \
+    || check "the profile offers to set a password" "yes" "no"
 
-printf '== 3. Local login and link of the provider ==\n'
+printf '== 2. Setting a password with a fresh provider authentication ==\n'
+curl -sS -b "$jar1" -c "$jar1" -D "$workdir/setup.txt" -o /dev/null \
+    --data-urlencode "_csrf=$(csrf_token "$workdir/profile1.html")" \
+    --data-urlencode "provider=keycloak" \
+    "$APP_URL/profile/password/setup"
+authorization_url="$(location_of "$workdir/setup.txt")"
+case "$authorization_url" in
+    *max_age=0*) check "the setup flow asks the provider to authenticate again" "yes" "yes" ;;
+    *) check "the setup flow asks the provider to authenticate again" "yes" "no" ;;
+esac
+callback_url="$(keycloak_login "$jar1" "$authorization_url")"
+status="$(curl -sS -b "$jar1" -c "$jar1" -o "$workdir/set-password.html" -w '%{http_code}' "$callback_url")"
+check "the callback asks for the new password" "200" "$status"
+proof="$(hidden_value "$workdir/set-password.html" proof)"
+status="$(curl -sS -b "$jar1" -c "$jar1" -D "$workdir/set.txt" -o /dev/null -w '%{http_code}' \
+    --data-urlencode "_csrf=$(csrf_token "$workdir/set-password.html")" \
+    --data-urlencode "proof=$proof" \
+    --data-urlencode "new_password=$NEW_PASSWORD" \
+    "$APP_URL/profile/password/set")"
+check "the password is set" "303" "$status"
+check "the password setup returns to the profile" "/profile?password-set=1" "$(location_of "$workdir/set.txt")"
+
+printf '== 3. Local login with the new password ==\n'
+curl -sS -b "$jar1" -c "$jar1" -o /dev/null \
+    --data-urlencode "_csrf=$(csrf_token "$workdir/set-password.html")" \
+    "$APP_URL/logout"
 jar2="$workdir/jar2.txt"
 curl -sS -c "$jar2" -o "$workdir/login.html" "$APP_URL/login"
 status="$(curl -sS -b "$jar2" -c "$jar2" -o /dev/null -w '%{http_code}' \
     --data-urlencode "_csrf=$(csrf_token "$workdir/login.html")" \
-    --data-urlencode "email=$EMAIL" \
-    --data-urlencode "password=$LOCAL_PASSWORD" \
+    --data-urlencode "email=demo@example.com" \
+    --data-urlencode "password=$NEW_PASSWORD" \
     "$APP_URL/login")"
-check "local login" "303" "$status"
+check "local login with the new password" "303" "$status"
 
-curl -sS -b "$jar2" -c "$jar2" -o "$workdir/profile.html" "$APP_URL/profile"
-curl -sS -b "$jar2" -c "$jar2" -D "$workdir/link.txt" -o /dev/null \
-    --data-urlencode "_csrf=$(csrf_token "$workdir/profile.html")" \
-    --data-urlencode "provider=keycloak" \
-    --data-urlencode "current_password=$LOCAL_PASSWORD" \
-    "$APP_URL/profile/identities/link"
-authorization_url="$(location_of "$workdir/link.txt")"
-callback_url="$(keycloak_login "$jar2" "$authorization_url")"
-status="$(curl -sS -b "$jar2" -c "$jar2" -D "$workdir/link-callback.txt" -o /dev/null -w '%{http_code}' "$callback_url")"
-check "the linking callback succeeds" "303" "$status"
-check "the linking callback returns to the profile" "/profile?linked=1" "$(location_of "$workdir/link-callback.txt")"
-
-printf '== 4. Federated login of the linked identity ==\n'
-jar3="$workdir/jar3.txt"
-authorization_url="$(start_flow "$jar3" /oidc/keycloak)"
-callback_url="$(keycloak_login "$jar3" "$authorization_url")"
-status="$(curl -sS -b "$jar3" -c "$jar3" -D "$workdir/login-callback.txt" -o /dev/null -w '%{http_code}' "$callback_url")"
-check "the federated login creates a session" "303" "$status"
-check "the federated login returns to the profile" "/profile" "$(location_of "$workdir/login-callback.txt")"
-
-printf '== 5. Unlink with the password ==\n'
-curl -sS -b "$jar2" -c "$jar2" -o "$workdir/profile-linked.html" "$APP_URL/profile"
+printf '== 4. Unlink with the password ==\n'
+curl -sS -b "$jar2" -c "$jar2" -o "$workdir/profile2.html" "$APP_URL/profile"
 status="$(curl -sS -b "$jar2" -c "$jar2" -D "$workdir/unlink.txt" -o /dev/null -w '%{http_code}' \
-    --data-urlencode "_csrf=$(csrf_token "$workdir/profile-linked.html")" \
+    --data-urlencode "_csrf=$(csrf_token "$workdir/profile2.html")" \
     --data-urlencode "provider=keycloak" \
-    --data-urlencode "current_password=$LOCAL_PASSWORD" \
+    --data-urlencode "current_password=$NEW_PASSWORD" \
     "$APP_URL/profile/identities/unlink")"
 check "unlink succeeds" "303" "$status"
 check "unlink returns to the login" "/login?identity-unlinked=1" "$(location_of "$workdir/unlink.txt")"
 status="$(curl -sS -b "$jar2" -o /dev/null -w '%{http_code}' "$APP_URL/profile")"
 check "every session is revoked after unlinking" "303" "$status"
+
+printf '== 5. Federated login with an email that already exists ==\n'
+jar3="$workdir/jar3.txt"
+authorization_url="$(start_flow "$jar3" /oidc/keycloak)"
+callback_url="$(keycloak_login "$jar3" "$authorization_url")"
+status="$(curl -sS -b "$jar3" -c "$jar3" -o /dev/null -w '%{http_code}' "$callback_url")"
+check "the callback asks for linking instead of linking by email" "409" "$status"
+
+printf '== 6. Local login and link of the provider ==\n'
+jar4="$workdir/jar4.txt"
+curl -sS -c "$jar4" -o "$workdir/login2.html" "$APP_URL/login"
+status="$(curl -sS -b "$jar4" -c "$jar4" -o /dev/null -w '%{http_code}' \
+    --data-urlencode "_csrf=$(csrf_token "$workdir/login2.html")" \
+    --data-urlencode "email=demo@example.com" \
+    --data-urlencode "password=$NEW_PASSWORD" \
+    "$APP_URL/login")"
+check "local login" "303" "$status"
+curl -sS -b "$jar4" -c "$jar4" -o "$workdir/profile3.html" "$APP_URL/profile"
+curl -sS -b "$jar4" -c "$jar4" -D "$workdir/link.txt" -o /dev/null \
+    --data-urlencode "_csrf=$(csrf_token "$workdir/profile3.html")" \
+    --data-urlencode "provider=keycloak" \
+    --data-urlencode "current_password=$NEW_PASSWORD" \
+    "$APP_URL/profile/identities/link"
+authorization_url="$(location_of "$workdir/link.txt")"
+callback_url="$(keycloak_login "$jar4" "$authorization_url")"
+status="$(curl -sS -b "$jar4" -c "$jar4" -D "$workdir/link-callback.txt" -o /dev/null -w '%{http_code}' "$callback_url")"
+check "the linking callback succeeds" "303" "$status"
+check "the linking callback returns to the profile" "/profile?linked=1" "$(location_of "$workdir/link-callback.txt")"
+
+printf '== 7. Federated login of the linked identity ==\n'
+jar5="$workdir/jar5.txt"
+authorization_url="$(start_flow "$jar5" /oidc/keycloak)"
+callback_url="$(keycloak_login "$jar5" "$authorization_url")"
+status="$(curl -sS -b "$jar5" -c "$jar5" -D "$workdir/login-callback.txt" -o /dev/null -w '%{http_code}' "$callback_url")"
+check "the federated login creates a session" "303" "$status"
+check "the federated login returns to the profile" "/profile" "$(location_of "$workdir/login-callback.txt")"
 
 if [ "$failures" -ne 0 ]; then
     printf '%d check(s) failed\n' "$failures" >&2

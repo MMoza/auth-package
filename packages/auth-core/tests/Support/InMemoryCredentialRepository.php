@@ -6,6 +6,7 @@ namespace PhpAuth\Core\Tests\Support;
 
 use PhpAuth\Core\Contracts\Persistence\CredentialRepositoryInterface;
 use PhpAuth\Core\Domain\Credentials\Credential;
+use PhpAuth\Core\Domain\Credentials\DuplicateCredentialException;
 use PhpAuth\Core\Domain\Identity\UserId;
 use RuntimeException;
 
@@ -32,7 +33,7 @@ final class InMemoryCredentialRepository implements CredentialRepositoryInterfac
         $key = $credential->userId()->toString();
 
         if (isset($this->credentials[$key])) {
-            throw new RuntimeException('The user already has a local credential.');
+            throw new DuplicateCredentialException('The user already has a local credential.');
         }
 
         $this->credentials[$key] = $credential;

@@ -23,6 +23,7 @@ final readonly class IdTokenClaims
         public DateTimeImmutable $expiresAt,
         public DateTimeImmutable $issuedAt,
         public ?DateTimeImmutable $notBefore,
+        public ?DateTimeImmutable $authenticatedAt,
         public ?string $email,
         public bool $emailVerified,
     ) {

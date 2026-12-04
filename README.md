@@ -9,8 +9,9 @@ cliente OpenID Connect y, más adelante, un proveedor de identidad propio.
 > El MVP de autenticación local está completo, con su aplicación de ejemplo en
 > `examples/native-php`. El paquete `auth-oidc-client` implementa el flujo de
 > código de autorización con PKCE, la validación del ID Token, el
-> aprovisionamiento de cuentas y la vinculación y desvinculación de identidades
-> externas, probados contra Keycloak. Todavía no hay adaptadores de framework.
+> aprovisionamiento de cuentas, la vinculación y desvinculación de identidades y
+> el establecimiento de contraseña con verificación en el proveedor, todo
+> probado contra Keycloak. Todavía no hay adaptadores de framework.
 
 ## Paquetes
 

@@ -9,11 +9,11 @@ use DateTimeZone;
 use PhpAuth\Core\Contracts\Persistence\CredentialRepositoryInterface;
 use PhpAuth\Core\Domain\Credentials\Credential;
 use PhpAuth\Core\Domain\Credentials\CredentialId;
+use PhpAuth\Core\Domain\Credentials\DuplicateCredentialException;
 use PhpAuth\Core\Domain\Credentials\HashedPassword;
 use PhpAuth\Core\Domain\Identity\Email;
 use PhpAuth\Core\Domain\Identity\User;
 use PhpAuth\Core\Domain\Identity\UserId;
-use Throwable;
 
 /**
  * Behaviour that every implementation of CredentialRepositoryInterface must
@@ -87,7 +87,7 @@ trait CredentialRepositoryContract
         $this->persistUser(self::user());
         $repository->add(self::credential());
 
-        $this->expectException(Throwable::class);
+        $this->expectException(DuplicateCredentialException::class);
 
         $repository->add(Credential::create(
             CredentialId::fromString(self::OTHER_CREDENTIAL_ID),

@@ -208,6 +208,7 @@ final readonly class IdTokenValidator
         }
 
         $email = isset($payload['email']) && is_string($payload['email']) ? $payload['email'] : null;
+        $authenticatedAt = isset($payload['auth_time']) ? $this->timestamp($payload, 'auth_time') : null;
 
         return new IdTokenClaims(
             $issuer,
@@ -217,6 +218,7 @@ final readonly class IdTokenValidator
             $this->dateTime($expiresAt),
             $this->dateTime($issuedAt),
             $notBefore === null ? null : $this->dateTime($notBefore),
+            $authenticatedAt === null ? null : $this->dateTime($authenticatedAt),
             $email,
             ($payload['email_verified'] ?? false) === true,
         );

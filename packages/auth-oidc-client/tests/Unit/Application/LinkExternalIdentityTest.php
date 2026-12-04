@@ -20,6 +20,7 @@ use PhpAuth\Oidc\Exception\InvalidAuthorizationStateException;
 use PhpAuth\Oidc\Provider\DiscoveryClient;
 use PhpAuth\Oidc\Provider\ProviderRegistry;
 use PhpAuth\Oidc\Security\AuthorizationState;
+use PhpAuth\Oidc\Security\FlowPurpose;
 use PhpAuth\Oidc\Security\SignedAuthorizationState;
 use PhpAuth\Oidc\Tests\Support\FakeHttpClient;
 use PhpAuth\Oidc\Tests\Support\SigningKey;
@@ -179,7 +180,11 @@ final class LinkExternalIdentityTest extends TestCase
      */
     private function startLinkingFlow(): array
     {
-        $result = $this->startOidcLogin->execute(new StartOidcLoginRequest(TestProvider::PROVIDER_ID, self::USER_ID));
+        $result = $this->startOidcLogin->execute(new StartOidcLoginRequest(
+            TestProvider::PROVIDER_ID,
+            FlowPurpose::Link,
+            self::USER_ID,
+        ));
 
         return [
             'state' => $this->signer->decode($result->stateCookieValue, TestProvider::providerId(), $this->clock->now()),
