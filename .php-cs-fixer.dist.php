@@ -6,6 +6,8 @@ $finder = PhpCsFixer\Finder::create()
     ->in([
         __DIR__ . '/packages/auth-core/src',
         __DIR__ . '/packages/auth-core/tests',
+        __DIR__ . '/packages/auth-oidc-client/src',
+        __DIR__ . '/packages/auth-oidc-client/tests',
         __DIR__ . '/packages/auth-persistence-pdo/src',
         __DIR__ . '/packages/auth-persistence-pdo/tests',
         __DIR__ . '/examples/native-php/src',

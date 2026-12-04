@@ -5,11 +5,12 @@ y adaptadores separados. El objetivo inicial es la autenticación local
 (registro, login, sesiones stateful y revocación); la evolución prevista es un
 cliente OpenID Connect y, más adelante, un proveedor de identidad propio.
 
-> **Estado: Sprint 4 — Ejemplo funcional.**
-> El MVP de autenticación local está completo: dominio, casos de uso, contratos,
-> persistencia PDO con migraciones y una aplicación PHP nativa en
-> `examples/native-php` que demuestra registro, login, zona protegida, logout y
-> cambio de contraseña. Todavía no hay cliente OIDC ni adaptadores de framework.
+> **Estado: primera iteración del cliente OIDC.**
+> El MVP de autenticación local está completo, con su aplicación de ejemplo en
+> `examples/native-php`. El paquete `auth-oidc-client` implementa el flujo de
+> código de autorización con PKCE, la validación del ID Token y el
+> aprovisionamiento de cuentas a partir de identidades externas. La vinculación
+> y la desvinculación de identidades llegan en la segunda iteración.
 
 ## Paquetes
 
@@ -17,6 +18,7 @@ cliente OpenID Connect y, más adelante, un proveedor de identidad propio.
 | --- | --- | --- |
 | `php-auth/core` | `PhpAuth\Core\` | Dominio, casos de uso y contratos. Sin dependencias de framework ni de infraestructura. |
 | `php-auth/persistence-pdo` | `PhpAuth\Persistence\Pdo\` | Repositorios PDO, mapeo a base de datos, transacciones y migraciones para MySQL 8. |
+| `php-auth/oidc-client` | `PhpAuth\Oidc\` | Cliente OpenID Connect: discovery, PKCE, intercambio de código y validación del ID Token. |
 
 ## Requisitos
 
@@ -40,6 +42,7 @@ el análisis estático y lanza los tests unitarios.
 php-auth/
 ├── packages/
 │   ├── auth-core/
+│   ├── auth-oidc-client/
 │   └── auth-persistence-pdo/
 ├── examples/
 │   └── native-php/

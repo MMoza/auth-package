@@ -13,8 +13,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(PdoMigrationRunner::class)]
 final class PdoMigrationRunnerTest extends TestCase
 {
-    private const array VERSIONS = ['0001_create_users', '0002_create_credentials', '0003_create_sessions'];
-
     private static PDO $pdo;
 
     public static function setUpBeforeClass(): void
@@ -31,16 +29,19 @@ final class PdoMigrationRunnerTest extends TestCase
     {
         (new PdoMigrationRunner(self::$pdo))->migrate();
 
-        self::assertSame(self::VERSIONS, TestDatabase::appliedVersions(self::$pdo));
+        self::assertSame(self::migrationFiles(), TestDatabase::appliedVersions(self::$pdo));
     }
 
     public function testCreatesTheTables(): void
     {
         (new PdoMigrationRunner(self::$pdo))->migrate();
 
-        $statement = self::$pdo->query("SHOW TABLES WHERE Tables_in_php_auth_test IN ('users', 'credentials', 'sessions')");
+        $statement = self::$pdo->query(
+            'SHOW TABLES WHERE Tables_in_php_auth_test IN'
+            . " ('users', 'credentials', 'sessions', 'external_identities')",
+        );
         self::assertNotFalse($statement);
-        self::assertCount(3, $statement->fetchAll(PDO::FETCH_COLUMN));
+        self::assertCount(4, $statement->fetchAll(PDO::FETCH_COLUMN));
     }
 
     public function testDoesNotApplyMigrationsTwice(): void
@@ -50,6 +51,20 @@ final class PdoMigrationRunnerTest extends TestCase
 
         $runner->migrate();
 
-        self::assertSame(self::VERSIONS, TestDatabase::appliedVersions(self::$pdo));
+        self::assertSame(self::migrationFiles(), TestDatabase::appliedVersions(self::$pdo));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function migrationFiles(): array
+    {
+        $files = glob(dirname(__DIR__, 2) . '/database/migrations/*.sql');
+        self::assertNotFalse($files);
+
+        $versions = array_map(static fn (string $file): string => basename($file, '.sql'), $files);
+        sort($versions);
+
+        return $versions;
     }
 }

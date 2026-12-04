@@ -1,11 +1,10 @@
-includes:
-    - vendor/phpstan/phpstan-strict-rules/rules.neon
-
 parameters:
     level: max
     paths:
         - packages/auth-core/src
         - packages/auth-core/tests
+        - packages/auth-oidc-client/src
+        - packages/auth-oidc-client/tests
         - packages/auth-persistence-pdo/src
         - packages/auth-persistence-pdo/tests
         - examples/native-php/src

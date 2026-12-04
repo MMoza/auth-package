@@ -1,0 +1,40 @@
+{
+    "name": "php-auth/oidc-client",
+    "description": "OpenID Connect client for php-auth: authorization code flow with PKCE and ID token validation.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "authentication",
+        "auth",
+        "oidc",
+        "openid-connect",
+        "sso"
+    ],
+    "require": {
+        "php": "^8.4.1",
+        "ext-json": "*",
+        "ext-openssl": "*",
+        "firebase/php-jwt": "^7.2",
+        "php-auth/core": "^0.1",
+        "psr/http-client": "^1.0",
+        "psr/http-factory": "^1.1",
+        "psr/simple-cache": "^3.0"
+    },
+    "require-dev": {
+        "nyholm/psr7": "^1.8",
+        "phpunit/phpunit": "^13.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "PhpAuth\\Oidc\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "PhpAuth\\Oidc\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

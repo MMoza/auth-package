@@ -6,10 +6,12 @@
     "require": {
         "php": "^8.4.1",
         "php-auth/core": "^0.1",
+        "php-auth/oidc-client": "^0.1",
         "php-auth/persistence-pdo": "^0.1"
     },
     "require-dev": {
         "friendsofphp/php-cs-fixer": "^3.95",
+        "nyholm/psr7": "^1.8",
         "phpstan/phpstan": "^2.3",
         "phpstan/phpstan-strict-rules": "^2.1",
         "phpunit/phpunit": "^13.5"
@@ -21,6 +23,7 @@
             "options": {
                 "versions": {
                     "php-auth/core": "0.1.0",
+                    "php-auth/oidc-client": "0.1.0",
                     "php-auth/persistence-pdo": "0.1.0"
                 }
             }
@@ -30,6 +33,7 @@
         "psr-4": {
             "PhpAuth\\Core\\Tests\\": "packages/auth-core/tests/",
             "PhpAuth\\Persistence\\Pdo\\Tests\\": "packages/auth-persistence-pdo/tests/",
+            "PhpAuth\\Oidc\\Tests\\": "packages/auth-oidc-client/tests/",
             "PhpAuth\\Example\\NativePhp\\": "examples/native-php/src/",
             "PhpAuth\\Example\\NativePhp\\Tests\\": "examples/native-php/tests/"
         }
@@ -41,6 +45,7 @@
         "validate:composer": [
             "composer validate --strict",
             "composer validate --strict --working-dir=packages/auth-core",
+            "composer validate --strict --working-dir=packages/auth-oidc-client",
             "composer validate --strict --working-dir=packages/auth-persistence-pdo",
             "composer validate --strict --working-dir=examples/native-php"
         ],
