@@ -101,6 +101,14 @@ variables `PHP_AUTH_OIDC_ISSUER`, `PHP_AUTH_OIDC_CLIENT_ID`,
 El secreto del estado que trae la configuración es solo para desarrollo: en
 producción hay que sustituirlo por uno aleatorio de al menos 32 bytes.
 
+El recorrido completo está automatizado en `tests/e2e/oidc-flow.sh`, que la CI
+ejecuta contra este mismo Keycloak. En local, con la aplicación y Keycloak en
+marcha y la base `php_auth_example` vacía:
+
+```bash
+bash tests/e2e/oidc-flow.sh
+```
+
 ## Seguridad
 
 Las decisiones están en el [ADR 0015](../../docs/adr/0015-token-transport-and-csrf-in-the-example.md).

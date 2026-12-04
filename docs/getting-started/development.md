@@ -105,10 +105,15 @@ de configuración y las decisiones de seguridad están en
 
 ## Integración continua
 
-El workflow `.github/workflows/ci.yml` tiene dos jobs sobre PHP 8.4 y 8.5:
+El workflow `.github/workflows/ci.yml` tiene tres jobs:
 
-- `checks`: validación de Composer, estilo, análisis estático y tests unitarios.
-- `integration`: tests de integración contra un servicio MySQL 8.4.
+- `checks` (PHP 8.4 y 8.5): validación de Composer, estilo, análisis estático y
+  tests unitarios.
+- `integration` (PHP 8.4 y 8.5): tests de integración contra un servicio MySQL 8.4.
+- `oidc` (PHP 8.5): flujo OpenID Connect de extremo a extremo contra Keycloak.
 
-Mientras el repositorio no tenga remoto en GitHub, el workflow está escrito pero
-no se ejecuta.
+El job `oidc` levanta Keycloak con el realm de `docker/keycloak/realm.json`,
+arranca la aplicación de ejemplo y ejecuta `tests/e2e/oidc-flow.sh`, que recorre
+con `curl` el registro, el login federado, la vinculación y la desvinculación.
+El mismo script se puede ejecutar en local con la aplicación y Keycloak en
+marcha y la base `php_auth_example` vacía.
