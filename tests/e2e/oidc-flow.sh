@@ -97,7 +97,7 @@ curl -sS -b "$jar1" -c "$jar1" -D "$workdir/setup.txt" -o /dev/null \
     "$APP_URL/profile/password/setup"
 authorization_url="$(location_of "$workdir/setup.txt")"
 case "$authorization_url" in
-    *max_age=0*) check "the setup flow asks the provider to authenticate again" "yes" "yes" ;;
+    *max_age=0*prompt=login*) check "the setup flow asks the provider to authenticate again" "yes" "yes" ;;
     *) check "the setup flow asks the provider to authenticate again" "yes" "no" ;;
 esac
 callback_url="$(keycloak_login "$jar1" "$authorization_url")"

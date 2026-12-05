@@ -155,6 +155,58 @@ trait SessionRepositoryContract
         $repository->add(self::session(self::OTHER_SESSION_ID, self::OTHER_USER_ID, self::TOKEN));
     }
 
+    public function testPurgeDeletesOnlyTheSessionsThatCanNoLongerBeUsed(): void
+    {
+        $repository = $this->sessionRepositoryOnEmptyStorage();
+        $this->persistUsers();
+        $policy = SessionExpirationPolicy::create(3600, 1800);
+        $now = self::now();
+
+        $active = self::session(self::SESSION_ID, self::USER_ID, self::TOKEN);
+
+        $expired = Session::reconstitute(
+            SessionId::fromString(self::OTHER_SESSION_ID),
+            UserId::fromString(self::USER_ID),
+            HashedSessionToken::fromToken(SessionToken::fromString(self::OTHER_TOKEN)),
+            $now->modify('-7200 seconds'),
+            $now->modify('-3600 seconds'),
+            $now->modify('-1 second'),
+            null,
+        );
+
+        $idle = Session::reconstitute(
+            SessionId::fromString(self::THIRD_SESSION_ID),
+            UserId::fromString(self::OTHER_USER_ID),
+            HashedSessionToken::fromToken(SessionToken::fromString(self::THIRD_TOKEN)),
+            $now->modify('-2000 seconds'),
+            $now->modify('-1900 seconds'),
+            $now->modify('+3600 seconds'),
+            null,
+        );
+
+        $revoked = Session::reconstitute(
+            SessionId::fromString('0193a5f0-0000-7000-8000-000000000013'),
+            UserId::fromString(self::OTHER_USER_ID),
+            HashedSessionToken::fromToken(SessionToken::fromString('AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdG')),
+            $now->modify('-100 seconds'),
+            $now->modify('-50 seconds'),
+            $now->modify('+3600 seconds'),
+            $now->modify('-10 seconds'),
+        );
+
+        foreach ([$active, $expired, $idle, $revoked] as $session) {
+            $repository->add($session);
+        }
+
+        $deleted = $repository->purge($now, $policy);
+
+        self::assertSame(3, $deleted);
+        self::assertNotNull($repository->findById($active->id()));
+        self::assertNull($repository->findById($expired->id()));
+        self::assertNull($repository->findById($idle->id()));
+        self::assertNull($repository->findById($revoked->id()));
+    }
+
     private function persistUsers(): void
     {
         $this->persistUser(self::user(self::USER_ID, 'user@example.com'));

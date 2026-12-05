@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use PhpAuth\Core\Domain\Identity\UserId;
 use PhpAuth\Core\Domain\Session\HashedSessionToken;
 use PhpAuth\Core\Domain\Session\Session;
+use PhpAuth\Core\Domain\Session\SessionExpirationPolicy;
 use PhpAuth\Core\Domain\Session\SessionId;
 
 interface SessionRepositoryInterface
@@ -26,4 +27,12 @@ interface SessionRepositoryInterface
      * @return int the number of sessions revoked
      */
     public function revokeAllForUser(UserId $userId, DateTimeImmutable $now): int;
+
+    /**
+     * Deletes the sessions that can no longer be used at the given instant:
+     * revoked, expired by absolute lifetime or expired by inactivity.
+     *
+     * @return int the number of deleted sessions
+     */
+    public function purge(DateTimeImmutable $now, SessionExpirationPolicy $policy): int;
 }

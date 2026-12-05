@@ -7,7 +7,6 @@ namespace PhpAuth\Example\NativePhp\Controller;
 use PhpAuth\Core\Application\Exception\UserCannotAuthenticateException;
 use PhpAuth\Core\Application\ValidateSession\ValidateSessionResult;
 use PhpAuth\Core\Domain\Identity\InvalidProviderIdException;
-use PhpAuth\Core\Domain\Identity\ProviderId;
 use PhpAuth\Example\NativePhp\Container;
 use PhpAuth\Example\NativePhp\Http\Cookie;
 use PhpAuth\Example\NativePhp\Http\Request;
@@ -15,11 +14,7 @@ use PhpAuth\Example\NativePhp\Http\Response;
 use PhpAuth\Example\NativePhp\Messages;
 use PhpAuth\Example\NativePhp\PageFactory;
 use PhpAuth\Oidc\Application\CompleteOidcLogin\Authenticated;
-use PhpAuth\Oidc\Application\CompleteOidcLogin\CompleteOidcLoginRequest;
 use PhpAuth\Oidc\Application\CompleteOidcLogin\LinkingRequired;
-use PhpAuth\Oidc\Application\LinkExternalIdentity\LinkExternalIdentityRequest;
-use PhpAuth\Oidc\Application\StartOidcLogin\StartOidcLoginRequest;
-use PhpAuth\Oidc\Application\VerifyPasswordSetup\VerifyPasswordSetupRequest;
 use PhpAuth\Oidc\Exception\ExternalIdentityAlreadyLinkedException;
 use PhpAuth\Oidc\Exception\InvalidAuthorizationStateException;
 use PhpAuth\Oidc\Exception\OidcException;
@@ -43,7 +38,7 @@ final readonly class OidcController
     public function start(Request $request, string $providerId): Response
     {
         try {
-            $result = $this->container->startOidcLogin->execute(new StartOidcLoginRequest($providerId));
+            $result = $this->container->oidc->startLogin($providerId);
         } catch (UnknownProviderException | InvalidProviderIdException) {
             return Response::html($this->pages->renderError(Messages::NOT_FOUND), 404);
         } catch (OidcException) {
@@ -65,11 +60,7 @@ final readonly class OidcController
         $clearState = Cookie::deletion($this->container->config->oidcStateCookieName, $request->secure());
 
         try {
-            $purpose = $this->container->oidcStateSigner->purposeOf(
-                $stateCookie,
-                ProviderId::fromString($providerId),
-                $this->container->clock->now(),
-            );
+            $purpose = $this->container->oidc->purposeOf($stateCookie, $providerId);
         } catch (InvalidAuthorizationStateException | InvalidProviderIdException) {
             return $this->failure($clearState, Messages::OIDC_FAILED, 400);
         }
@@ -93,13 +84,13 @@ final readonly class OidcController
         }
 
         try {
-            $this->container->linkExternalIdentity->execute(new LinkExternalIdentityRequest(
+            $this->container->oidc->link(
                 $providerId,
                 $request->query('code') ?? '',
                 $request->query('state') ?? '',
                 $stateCookie,
                 $session->userId->toString(),
-            ));
+            );
         } catch (ExternalIdentityAlreadyLinkedException) {
             return $this->failure($clearState, Messages::OIDC_ALREADY_LINKED, 409);
         } catch (OidcException | UserCannotAuthenticateException) {
@@ -121,13 +112,13 @@ final readonly class OidcController
         }
 
         try {
-            $proof = $this->container->verifyPasswordSetup->execute(new VerifyPasswordSetupRequest(
+            $proof = $this->container->oidc->verifyPasswordSetup(
                 $providerId,
                 $request->query('code') ?? '',
                 $request->query('state') ?? '',
                 $stateCookie,
                 $session->userId->toString(),
-            ));
+            );
         } catch (OidcException | UserCannotAuthenticateException) {
             return $this->failure($clearState, Messages::OIDC_FAILED, 400);
         }
@@ -142,12 +133,12 @@ final readonly class OidcController
     private function authenticate(Request $request, string $providerId, string $stateCookie, Cookie $clearState): Response
     {
         try {
-            $result = $this->container->completeOidcLogin->execute(new CompleteOidcLoginRequest(
+            $result = $this->container->oidc->completeLogin(
                 $providerId,
                 $request->query('code') ?? '',
                 $request->query('state') ?? '',
                 $stateCookie,
-            ));
+            );
         } catch (OidcException | UserCannotAuthenticateException) {
             return $this->failure($clearState, Messages::OIDC_FAILED, 400);
         }

@@ -35,7 +35,9 @@ composer ci
 ```
 
 `composer ci` valida los manifiestos de Composer, comprueba el estilo, ejecuta
-el análisis estático y lanza los tests unitarios.
+el análisis estático y lanza los tests unitarios. La
+[guía de integración](docs/getting-started/usage.md) explica cómo usar los
+paquetes desde otra aplicación.
 
 ## Estructura
 
@@ -65,6 +67,8 @@ php-auth/
 
 - [Blueprint de arquitectura y MVP](docs/architecture/blueprint.md) — documento
   de referencia del proyecto.
+- [Guía de integración](docs/getting-started/usage.md) — cómo conectar los
+  paquetes a una aplicación.
 - [Guía de desarrollo](docs/getting-started/development.md) — comandos,
   convenciones y entorno local.
 - [Aplicación de ejemplo](examples/native-php/README.md) — cómo ejecutarla y

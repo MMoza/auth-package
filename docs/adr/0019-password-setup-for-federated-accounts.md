@@ -16,8 +16,9 @@ tampoco podían ponerse una contraseña, porque `ChangePassword` exige la actual
   `set-password`. Cada caso de uso exige el suyo y rechaza los demás.
 - `BeginPasswordSetup` exige sesión autenticada, que la cuenta no tenga
   contraseña y que tenga una identidad vinculada para el proveedor elegido.
-  Arranca el flujo con propósito `set-password` y con `max_age=0`, para que el
-  proveedor autentique de nuevo.
+  Arranca el flujo con propósito `set-password`, con `max_age=0` y con
+  `prompt=login`, para que el proveedor autentique de nuevo. `max_age` solo no
+  basta: Keycloak reautentica en silencio cuando la sesión es reciente.
 - `VerifyPasswordSetup` valida el callback: estado, código, ID Token, que la
   identidad autenticada esté vinculada a la cuenta y que `auth_time` no sea más
   antiguo de 5 minutos. Devuelve un comprobante firmado con HMAC-SHA256 y 5
@@ -34,9 +35,9 @@ tampoco podían ponerse una contraseña, porque `ChangePassword` exige la actual
 
 - Una cuenta solo-SSO puede ponerse contraseña y, a partir de ahí, vincular y
   desvincular identidades con las reglas de ADR 0016.
-- El paso de verificación depende del proveedor: si ignora `max_age=0` y no
-  envía `auth_time`, la garantía se reduce a "el proveedor ha autenticado al
-  usuario".
+- El paso de verificación depende del proveedor: si ignora `max_age` y
+  `prompt=login` y no envía `auth_time`, la garantía se reduce a "el proveedor
+  ha autenticado al usuario".
 - El comprobante es un valor firmado, no un secreto: quien lo tenga necesita
   además la sesión de la cuenta.
 - No se revisan las sesiones existentes al establecer la contraseña, a

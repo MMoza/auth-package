@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace PhpAuth\Example\NativePhp\Controller;
 
-use PhpAuth\Core\Application\ChangePassword\ChangePasswordRequest;
 use PhpAuth\Core\Application\Exception\InvalidCredentialsException;
 use PhpAuth\Core\Application\Exception\TooManyAttemptsException;
 use PhpAuth\Core\Application\ValidateSession\ValidateSessionResult;
@@ -16,10 +15,6 @@ use PhpAuth\Example\NativePhp\Http\Request;
 use PhpAuth\Example\NativePhp\Http\Response;
 use PhpAuth\Example\NativePhp\Messages;
 use PhpAuth\Example\NativePhp\PageFactory;
-use PhpAuth\Oidc\Application\BeginExternalIdentityLink\BeginExternalIdentityLinkRequest;
-use PhpAuth\Oidc\Application\BeginPasswordSetup\BeginPasswordSetupRequest;
-use PhpAuth\Oidc\Application\SetLocalPassword\SetLocalPasswordRequest;
-use PhpAuth\Oidc\Application\UnlinkExternalIdentity\UnlinkExternalIdentityRequest;
 use PhpAuth\Oidc\Exception\ExternalIdentityNotFoundException;
 use PhpAuth\Oidc\Exception\InvalidPasswordSetupProofException;
 use PhpAuth\Oidc\Exception\LocalPasswordRequiredException;
@@ -58,11 +53,11 @@ final readonly class ProfileController
 
         try {
             $this->container->loginLimiter->consume('ip:change-password:' . $request->clientIp());
-            $this->container->changePassword->execute(new ChangePasswordRequest(
+            $this->container->auth->changePassword(
                 $session->userId->toString(),
                 $request->post('current_password') ?? '',
                 $request->post('new_password') ?? '',
-            ));
+            );
         } catch (TooManyAttemptsException) {
             return $this->changePasswordForm($request, Messages::TOO_MANY_ATTEMPTS, 429);
         } catch (InvalidCredentialsException) {
@@ -85,11 +80,11 @@ final readonly class ProfileController
 
         try {
             $this->container->loginLimiter->consume('ip:link-identity:' . $request->clientIp());
-            $result = $this->container->beginExternalIdentityLink->execute(new BeginExternalIdentityLinkRequest(
+            $result = $this->container->oidc->beginLink(
                 $session->userId->toString(),
                 $request->post('provider') ?? '',
                 $request->post('current_password') ?? '',
-            ));
+            );
         } catch (TooManyAttemptsException) {
             return $this->profile($request, $session, Messages::TOO_MANY_ATTEMPTS, null, 429);
         } catch (InvalidCredentialsException) {
@@ -111,11 +106,11 @@ final readonly class ProfileController
 
         try {
             $this->container->loginLimiter->consume('ip:unlink-identity:' . $request->clientIp());
-            $this->container->unlinkExternalIdentity->execute(new UnlinkExternalIdentityRequest(
+            $this->container->oidc->unlink(
                 $session->userId->toString(),
                 $request->post('provider') ?? '',
                 $request->post('current_password') ?? '',
-            ));
+            );
         } catch (TooManyAttemptsException) {
             return $this->profile($request, $session, Messages::TOO_MANY_ATTEMPTS, null, 429);
         } catch (InvalidCredentialsException) {
@@ -140,10 +135,10 @@ final readonly class ProfileController
 
         try {
             $this->container->loginLimiter->consume('ip:password-setup:' . $request->clientIp());
-            $result = $this->container->beginPasswordSetup->execute(new BeginPasswordSetupRequest(
+            $result = $this->container->oidc->beginPasswordSetup(
                 $session->userId->toString(),
                 $request->post('provider') ?? '',
-            ));
+            );
         } catch (TooManyAttemptsException) {
             return $this->profile($request, $session, Messages::TOO_MANY_ATTEMPTS, null, 429);
         } catch (PasswordAlreadySetException) {
@@ -166,11 +161,11 @@ final readonly class ProfileController
         $proof = $request->post('proof') ?? '';
 
         try {
-            $this->container->setLocalPassword->execute(new SetLocalPasswordRequest(
+            $this->container->oidc->setLocalPassword(
                 $session->userId->toString(),
                 $proof,
                 $request->post('new_password') ?? '',
-            ));
+            );
         } catch (InvalidPasswordException) {
             return $this->pages->render($request, 'set-password', [
                 'title' => 'Establecer contraseña',
@@ -212,19 +207,20 @@ final readonly class ProfileController
         ?string $notice,
         int $status = 200,
     ): Response {
+        $userId = $session->userId->toString();
         $linked = array_map(
             static fn (ExternalIdentity $identity): string => $identity->providerId()->toString(),
-            $this->container->listExternalIdentities->execute($session->userId->toString()),
+            $this->container->auth->externalIdentitiesOf($userId),
         );
 
         return $this->pages->render($request, 'profile', [
             'title' => 'Mi cuenta',
-            'userId' => $session->userId->toString(),
+            'userId' => $userId,
             'sessionId' => $session->sessionId->toString(),
             'expiresAt' => $session->expiresAt->format('Y-m-d H:i:s \U\T\C'),
             'linkedProviders' => $linked,
             'availableProviders' => array_values(array_diff($this->providerIds(), $linked)),
-            'hasLocalPassword' => $this->container->hasLocalPassword->execute($session->userId->toString()),
+            'hasLocalPassword' => $this->container->auth->hasLocalPassword($userId),
             'notice' => $notice ?? $this->notice($request),
             'error' => $error,
         ], $status);

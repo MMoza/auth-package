@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace PhpAuth\Example\NativePhp;
 
-use PhpAuth\Core\Application\ValidateSession\ValidateSessionRequest;
 use PhpAuth\Example\NativePhp\Controller\AuthController;
 use PhpAuth\Example\NativePhp\Controller\OidcController;
 use PhpAuth\Example\NativePhp\Controller\ProfileController;
@@ -61,9 +60,9 @@ final readonly class Kernel
         $profile = new ProfileController($this->container, $this->container->pages);
         $oidc = new OidcController($this->container, $this->container->pages);
 
-        $session = $this->container->validateSession->execute(new ValidateSessionRequest(
+        $session = $this->container->auth->validateSession(
             $request->cookie($this->container->config->sessionCookieName) ?? '',
-        ));
+        );
 
         if ($request->method() === 'GET' && preg_match(self::PROVIDER_ROUTE, $request->path(), $matches) === 1) {
             return ($matches[2] ?? '') === '/callback'

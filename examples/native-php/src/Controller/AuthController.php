@@ -7,9 +7,6 @@ namespace PhpAuth\Example\NativePhp\Controller;
 use PhpAuth\Core\Application\Exception\InvalidCredentialsException;
 use PhpAuth\Core\Application\Exception\TooManyAttemptsException;
 use PhpAuth\Core\Application\Exception\UserCannotAuthenticateException;
-use PhpAuth\Core\Application\Login\LoginUserRequest;
-use PhpAuth\Core\Application\Logout\LogoutUserRequest;
-use PhpAuth\Core\Application\Register\RegisterUserRequest;
 use PhpAuth\Core\Domain\Credentials\InvalidPasswordException;
 use PhpAuth\Core\Domain\Identity\DuplicateEmailException;
 use PhpAuth\Core\Domain\Identity\InvalidEmailException;
@@ -19,6 +16,7 @@ use PhpAuth\Example\NativePhp\Http\Request;
 use PhpAuth\Example\NativePhp\Http\Response;
 use PhpAuth\Example\NativePhp\Messages;
 use PhpAuth\Example\NativePhp\PageFactory;
+use PhpAuth\Oidc\Provider\OidcProvider;
 
 /**
  * Registration, login and logout.
@@ -47,7 +45,7 @@ final readonly class AuthController
 
         try {
             $this->container->loginLimiter->consume('ip:login:' . $request->clientIp());
-            $result = $this->container->loginUser->execute(new LoginUserRequest($email, $password));
+            $result = $this->container->auth->login($email, $password);
         } catch (TooManyAttemptsException) {
             return $this->loginForm($request, $email, Messages::TOO_MANY_ATTEMPTS, 429);
         } catch (InvalidCredentialsException) {
@@ -83,7 +81,7 @@ final readonly class AuthController
 
         try {
             $this->container->registerLimiter->consume('ip:register:' . $request->clientIp());
-            $this->container->registerUser->execute(new RegisterUserRequest($email, $password));
+            $this->container->auth->register($email, $password);
         } catch (TooManyAttemptsException) {
             return $this->registerForm($request, $email, Messages::TOO_MANY_ATTEMPTS, 429);
         } catch (DuplicateEmailException) {
@@ -104,7 +102,7 @@ final readonly class AuthController
         }
 
         $name = $this->container->config->sessionCookieName;
-        $this->container->logoutUser->execute(new LogoutUserRequest($request->cookie($name) ?? ''));
+        $this->container->auth->logout($request->cookie($name) ?? '');
 
         return Response::redirect('/login?logged-out=1')
             ->withCookie(Cookie::deletion($name, $request->secure()))
@@ -137,7 +135,7 @@ final readonly class AuthController
     private function providerIds(): array
     {
         return array_map(
-            static fn (\PhpAuth\Oidc\Provider\OidcProvider $provider): string => $provider->id->toString(),
+            static fn (OidcProvider $provider): string => $provider->id->toString(),
             $this->container->config->oidcProviders,
         );
     }

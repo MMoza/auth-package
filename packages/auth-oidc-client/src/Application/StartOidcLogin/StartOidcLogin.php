@@ -56,8 +56,11 @@ final readonly class StartOidcLogin
 
         if ($request->purpose->requiresFreshProviderAuthentication()) {
             // The provider must authenticate the user again, because this flow
-            // grants a new way to access the account (ADR 0019).
+            // grants a new way to access the account (ADR 0019). max_age alone
+            // is not enough: some providers re-authenticate silently when the
+            // session is fresh, so prompt=login is sent as well.
             $parameters['max_age'] = '0';
+            $parameters['prompt'] = 'login';
         }
 
         $separator = str_contains($document->authorizationEndpoint, '?') ? '&' : '?';

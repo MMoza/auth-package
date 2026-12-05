@@ -9,6 +9,7 @@ use PhpAuth\Core\Contracts\Persistence\SessionRepositoryInterface;
 use PhpAuth\Core\Domain\Identity\UserId;
 use PhpAuth\Core\Domain\Session\HashedSessionToken;
 use PhpAuth\Core\Domain\Session\Session;
+use PhpAuth\Core\Domain\Session\SessionExpirationPolicy;
 use PhpAuth\Core\Domain\Session\SessionId;
 use RuntimeException;
 use Throwable;
@@ -93,6 +94,20 @@ final class InMemorySessionRepository implements SessionRepositoryInterface
     public function failNextRevokeAllWith(Throwable $failure): void
     {
         $this->revokeAllFailure = $failure;
+    }
+
+    public function purge(DateTimeImmutable $now, SessionExpirationPolicy $policy): int
+    {
+        $deleted = 0;
+
+        foreach ($this->sessions as $key => $session) {
+            if (!$session->isValidAt($now, $policy)) {
+                unset($this->sessions[$key]);
+                $deleted++;
+            }
+        }
+
+        return $deleted;
     }
 
     /**

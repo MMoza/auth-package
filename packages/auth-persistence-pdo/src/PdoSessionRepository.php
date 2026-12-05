@@ -11,6 +11,7 @@ use PhpAuth\Core\Contracts\Persistence\SessionRepositoryInterface;
 use PhpAuth\Core\Domain\Identity\UserId;
 use PhpAuth\Core\Domain\Session\HashedSessionToken;
 use PhpAuth\Core\Domain\Session\Session;
+use PhpAuth\Core\Domain\Session\SessionExpirationPolicy;
 use PhpAuth\Core\Domain\Session\SessionId;
 use PhpAuth\Persistence\Pdo\Mapping\DateTimeCodec;
 use PhpAuth\Persistence\Pdo\Mapping\SessionMapper;
@@ -71,6 +72,22 @@ final class PdoSessionRepository implements SessionRepositoryInterface
         $statement->execute([
             'revoked_at' => DateTimeCodec::toDatabase($now),
             'user_id' => UuidCodec::toBinary($userId->toString()),
+        ]);
+
+        return $statement->rowCount();
+    }
+
+    public function purge(DateTimeImmutable $now, SessionExpirationPolicy $policy): int
+    {
+        $idleThreshold = $now->modify('-' . $policy->idleTimeoutSeconds() . ' seconds');
+
+        $statement = $this->pdo->prepare(
+            'DELETE FROM sessions'
+            . ' WHERE revoked_at IS NOT NULL OR expires_at <= :now OR last_activity_at <= :idle_threshold',
+        );
+        $statement->execute([
+            'now' => DateTimeCodec::toDatabase($now),
+            'idle_threshold' => DateTimeCodec::toDatabase($idleThreshold),
         ]);
 
         return $statement->rowCount();

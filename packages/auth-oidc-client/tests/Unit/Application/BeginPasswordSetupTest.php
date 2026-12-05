@@ -91,6 +91,7 @@ final class BeginPasswordSetupTest extends TestCase
         parse_str((string) parse_url($result->authorizationUrl, PHP_URL_QUERY), $query);
 
         self::assertSame('0', $query['max_age']);
+        self::assertSame('login', $query['prompt']);
         self::assertSame('S256', $query['code_challenge_method']);
     }
 
