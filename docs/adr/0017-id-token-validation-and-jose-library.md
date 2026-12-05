@@ -35,6 +35,10 @@ qué se delega y qué se valida en `php-auth`.
 - No se soporta JWE: un ID Token cifrado se rechaza.
 - La lista blanca excluye HMAC: un ID Token firmado con el secreto del cliente
   dejaría que cualquiera que lo conozca emitiera tokens.
+- `at_hash` se calcula con el hash del algoritmo de firma: SHA-256 para RS256,
+  PS256 y ES256, SHA-384 para RS384 y ES384, SHA-512 para RS512 y EdDSA. La
+  variante de EdDSA está comprobada contra Keycloak 26, que firma con Ed25519 y
+  emite `at_hash` con SHA-512.
 - Los claims se validan en código propio y se prueban con vectores generados en
   los tests, sin red.
 - Un `kid` desconocido provoca una segunda descarga del JWK Set, lo que acota el

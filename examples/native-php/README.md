@@ -115,6 +115,17 @@ marcha y la base `php_auth_example` vacía:
 bash tests/e2e/oidc-flow.sh
 ```
 
+## Purga de sesiones
+
+Las sesiones revocadas y caducadas no se borran solas. Para limpiarlas, desde la
+raíz del monorepo:
+
+```bash
+php examples/native-php/database/purge-sessions.php
+```
+
+Conviene programarlo como tarea periódica.
+
 ## Seguridad
 
 Las decisiones están en el [ADR 0015](../../docs/adr/0015-token-transport-and-csrf-in-the-example.md).

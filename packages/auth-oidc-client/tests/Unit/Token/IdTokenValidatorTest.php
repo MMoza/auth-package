@@ -24,6 +24,8 @@ final class IdTokenValidatorTest extends TestCase
 {
     private const string ACCESS_TOKEN = 'access-token-value';
 
+    private const string ED25519_KID = 'ed25519-key';
+
     private FakeHttpClient $http;
 
     private FrozenClock $clock;
@@ -197,6 +199,82 @@ final class IdTokenValidatorTest extends TestCase
         $this->expectException(IdTokenValidationException::class);
 
         $this->validator->validate('not.a.jwt', TestProvider::provider(), $this->document, TestProvider::NONCE, self::ACCESS_TOKEN);
+    }
+
+    public function testAcceptsATokenSignedWithEd25519(): void
+    {
+        $keyPair = sodium_crypto_sign_keypair();
+        $secretKey = sodium_crypto_sign_secretkey($keyPair);
+        $publicKey = sodium_crypto_sign_publickey($keyPair);
+        $this->respondWithEd25519Key($publicKey);
+
+        $claims = TestProvider::claims([
+            'at_hash' => self::atHash('sha512', self::ACCESS_TOKEN),
+        ]);
+        $token = JWT::encode($claims, base64_encode($secretKey), 'EdDSA', self::ED25519_KID);
+
+        $validated = $this->validator->validate(
+            $token,
+            TestProvider::provider(),
+            $this->edDsaDocument(),
+            TestProvider::NONCE,
+            self::ACCESS_TOKEN,
+        );
+
+        self::assertSame('1092837465', $validated->subject->toString());
+    }
+
+    public function testRejectsAWrongAccessTokenHashOnAnEd25519Token(): void
+    {
+        $keyPair = sodium_crypto_sign_keypair();
+        $secretKey = sodium_crypto_sign_secretkey($keyPair);
+        $publicKey = sodium_crypto_sign_publickey($keyPair);
+        $this->respondWithEd25519Key($publicKey);
+
+        $claims = TestProvider::claims([
+            'at_hash' => self::atHash('sha512', 'another-access-token'),
+        ]);
+        $token = JWT::encode($claims, base64_encode($secretKey), 'EdDSA', self::ED25519_KID);
+
+        $this->expectException(IdTokenValidationException::class);
+
+        $this->validator->validate(
+            $token,
+            TestProvider::provider(),
+            $this->edDsaDocument(),
+            TestProvider::NONCE,
+            self::ACCESS_TOKEN,
+        );
+    }
+
+    private function respondWithEd25519Key(string $publicKey): void
+    {
+        $this->http->respondWithJson(TestProvider::JWKS_URI, 200, [
+            'keys' => [
+                [
+                    'kty' => 'OKP',
+                    'crv' => 'Ed25519',
+                    'use' => 'sig',
+                    'kid' => self::ED25519_KID,
+                    'x' => rtrim(strtr(base64_encode($publicKey), '+/', '-_'), '='),
+                ],
+            ],
+        ]);
+    }
+
+    private function edDsaDocument(): DiscoveryDocument
+    {
+        $discovery = TestProvider::discovery();
+        $discovery['id_token_signing_alg_values_supported'] = ['EdDSA'];
+
+        return DiscoveryDocument::fromArray($discovery, TestProvider::provider());
+    }
+
+    private static function atHash(string $algorithm, string $accessToken): string
+    {
+        $digest = hash($algorithm, $accessToken, true);
+
+        return rtrim(strtr(base64_encode(substr($digest, 0, intdiv(strlen($digest), 2))), '+/', '-_'), '=');
     }
 
     /**
