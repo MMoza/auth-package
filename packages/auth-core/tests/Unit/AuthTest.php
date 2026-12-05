@@ -7,7 +7,9 @@ namespace PhpAuth\Core\Tests\Unit;
 use DateTimeImmutable;
 use DateTimeZone;
 use PhpAuth\Core\Application\Exception\InvalidCredentialsException;
+use PhpAuth\Core\Application\Exception\PasswordResetUnavailableException;
 use PhpAuth\Core\Auth;
+use PhpAuth\Core\Domain\Credentials\PasswordResetPolicy;
 use PhpAuth\Core\Domain\Identity\Email;
 use PhpAuth\Core\Domain\Identity\ExternalIdentity;
 use PhpAuth\Core\Domain\Identity\ExternalSubject;
@@ -21,10 +23,12 @@ use PhpAuth\Core\Tests\Support\FakePasswordHasher;
 use PhpAuth\Core\Tests\Support\FrozenClock;
 use PhpAuth\Core\Tests\Support\InMemoryCredentialRepository;
 use PhpAuth\Core\Tests\Support\InMemoryExternalIdentityRepository;
+use PhpAuth\Core\Tests\Support\InMemoryPasswordResetRequestRepository;
 use PhpAuth\Core\Tests\Support\InMemorySessionRepository;
 use PhpAuth\Core\Tests\Support\InMemoryTransactionManager;
 use PhpAuth\Core\Tests\Support\InMemoryUserRepository;
 use PhpAuth\Core\Tests\Support\OperationLog;
+use PhpAuth\Core\Tests\Support\RecordingPasswordResetSender;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -45,6 +49,8 @@ final class AuthTest extends TestCase
 
     private InMemoryExternalIdentityRepository $externalIdentities;
 
+    private RecordingPasswordResetSender $sender;
+
     private Auth $auth;
 
     protected function setUp(): void
@@ -54,17 +60,21 @@ final class AuthTest extends TestCase
         $this->credentials = new InMemoryCredentialRepository(new OperationLog());
         $this->sessions = new InMemorySessionRepository(new OperationLog());
         $this->externalIdentities = new InMemoryExternalIdentityRepository();
+        $this->sender = new RecordingPasswordResetSender();
         $this->auth = new Auth(
             users: $this->users,
             credentials: $this->credentials,
             sessions: $this->sessions,
             externalIdentities: $this->externalIdentities,
+            passwordResetRequests: new InMemoryPasswordResetRequestRepository(),
             transactions: new InMemoryTransactionManager(new OperationLog()),
             clock: $this->clock,
             passwordHasher: new FakePasswordHasher(new OperationLog()),
             idGenerator: new UuidV7Generator($this->clock),
             tokenGenerator: new RandomSessionTokenGenerator(),
             sessionPolicy: SessionExpirationPolicy::create(3600, 1800),
+            passwordResetPolicy: PasswordResetPolicy::default(),
+            passwordResetSender: $this->sender,
         );
     }
 
@@ -169,5 +179,42 @@ final class AuthTest extends TestCase
 
         self::assertSame(1, $deleted);
         self::assertSame([], $this->sessions->all());
+    }
+
+    public function testResetsThePasswordWithTheDeliveredToken(): void
+    {
+        $this->auth->register('user@example.com', self::PASSWORD);
+        $loggedIn = $this->auth->login('user@example.com', self::PASSWORD);
+
+        $this->auth->requestPasswordReset('USER@example.com');
+        $this->auth->resetPassword($this->sender->lastToken(), self::NEW_PASSWORD);
+
+        self::assertNull($this->auth->validateSession($loggedIn->token->toString()));
+
+        $loggedInAgain = $this->auth->login('user@example.com', self::NEW_PASSWORD);
+
+        self::assertTrue($loggedInAgain->userId->equals($this->users->all()[0]->id()));
+    }
+
+    public function testRequestPasswordResetWithoutSenderThrows(): void
+    {
+        $auth = new Auth(
+            users: $this->users,
+            credentials: $this->credentials,
+            sessions: $this->sessions,
+            externalIdentities: $this->externalIdentities,
+            passwordResetRequests: new InMemoryPasswordResetRequestRepository(),
+            transactions: new InMemoryTransactionManager(new OperationLog()),
+            clock: $this->clock,
+            passwordHasher: new FakePasswordHasher(new OperationLog()),
+            idGenerator: new UuidV7Generator($this->clock),
+            tokenGenerator: new RandomSessionTokenGenerator(),
+            sessionPolicy: SessionExpirationPolicy::default(),
+            passwordResetPolicy: PasswordResetPolicy::default(),
+        );
+
+        $this->expectException(PasswordResetUnavailableException::class);
+
+        $auth->requestPasswordReset('user@example.com');
     }
 }

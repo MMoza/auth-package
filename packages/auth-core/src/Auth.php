@@ -6,6 +6,7 @@ namespace PhpAuth\Core;
 
 use PhpAuth\Core\Application\ChangePassword\ChangePassword;
 use PhpAuth\Core\Application\ChangePassword\ChangePasswordRequest;
+use PhpAuth\Core\Application\Exception\PasswordResetUnavailableException;
 use PhpAuth\Core\Application\HasLocalPassword\HasLocalPassword;
 use PhpAuth\Core\Application\Login\LoginUser;
 use PhpAuth\Core\Application\Login\LoginUserRequest;
@@ -16,6 +17,8 @@ use PhpAuth\Core\Application\PurgeSessions\PurgeSessions;
 use PhpAuth\Core\Application\Register\RegisterUser;
 use PhpAuth\Core\Application\Register\RegisterUserRequest;
 use PhpAuth\Core\Application\Register\RegisterUserResult;
+use PhpAuth\Core\Application\RequestPasswordReset\RequestPasswordReset;
+use PhpAuth\Core\Application\ResetPassword\ResetPassword;
 use PhpAuth\Core\Application\RevokeAllSessions\RevokeAllSessions;
 use PhpAuth\Core\Application\RevokeAllSessions\RevokeAllSessionsRequest;
 use PhpAuth\Core\Application\RevokeSession\RevokeSession;
@@ -24,15 +27,17 @@ use PhpAuth\Core\Application\ValidateSession\ValidateSession;
 use PhpAuth\Core\Application\ValidateSession\ValidateSessionRequest;
 use PhpAuth\Core\Application\ValidateSession\ValidateSessionResult;
 use PhpAuth\Core\Contracts\Clock\ClockInterface;
+use PhpAuth\Core\Contracts\Notification\PasswordResetSenderInterface;
 use PhpAuth\Core\Contracts\Persistence\CredentialRepositoryInterface;
 use PhpAuth\Core\Contracts\Persistence\ExternalIdentityRepositoryInterface;
+use PhpAuth\Core\Contracts\Persistence\PasswordResetRequestRepositoryInterface;
 use PhpAuth\Core\Contracts\Persistence\SessionRepositoryInterface;
 use PhpAuth\Core\Contracts\Persistence\UserRepositoryInterface;
 use PhpAuth\Core\Contracts\Security\IdGeneratorInterface;
 use PhpAuth\Core\Contracts\Security\PasswordHasherInterface;
-use PhpAuth\Core\Contracts\Security\RateLimiterInterface;
 use PhpAuth\Core\Contracts\Security\SessionTokenGeneratorInterface;
 use PhpAuth\Core\Contracts\Transaction\TransactionManagerInterface;
+use PhpAuth\Core\Domain\Credentials\PasswordResetPolicy;
 use PhpAuth\Core\Domain\Identity\ExternalIdentity;
 use PhpAuth\Core\Domain\Identity\UserId;
 use PhpAuth\Core\Domain\Session\SessionExpirationPolicy;
@@ -51,14 +56,16 @@ final readonly class Auth
         public CredentialRepositoryInterface $credentials,
         public SessionRepositoryInterface $sessions,
         public ExternalIdentityRepositoryInterface $externalIdentities,
+        public PasswordResetRequestRepositoryInterface $passwordResetRequests,
         public TransactionManagerInterface $transactions,
         public ClockInterface $clock,
         public PasswordHasherInterface $passwordHasher,
         public IdGeneratorInterface $idGenerator,
         public SessionTokenGeneratorInterface $tokenGenerator,
         public SessionExpirationPolicy $sessionPolicy,
-        public ?RateLimiterInterface $loginRateLimiter = null,
-        public ?RateLimiterInterface $registerRateLimiter = null,
+        public PasswordResetPolicy $passwordResetPolicy,
+        public AuthRateLimiters $rateLimiters = new AuthRateLimiters(),
+        public ?PasswordResetSenderInterface $passwordResetSender = null,
     ) {
     }
 
@@ -71,7 +78,7 @@ final readonly class Auth
             $this->idGenerator,
             $this->clock,
             $this->transactions,
-            $this->registerRateLimiter,
+            $this->rateLimiters->register,
         ))->execute(new RegisterUserRequest($email, $password));
     }
 
@@ -86,7 +93,7 @@ final readonly class Auth
             $this->idGenerator,
             $this->clock,
             $this->sessionPolicy,
-            $this->loginRateLimiter,
+            $this->rateLimiters->login,
         ))->execute(new LoginUserRequest($email, $password));
     }
 
@@ -125,6 +132,42 @@ final readonly class Auth
     public function revokeAllSessions(string $userId): int
     {
         return (new RevokeAllSessions($this->sessions, $this->clock))->execute(new RevokeAllSessionsRequest($userId));
+    }
+
+    /**
+     * Starts a password reset. The outcome is the same whether the address
+     * exists or not, so it cannot be used to enumerate users.
+     *
+     * @throws PasswordResetUnavailableException when no sender is configured
+     */
+    public function requestPasswordReset(string $email): void
+    {
+        if ($this->passwordResetSender === null) {
+            throw new PasswordResetUnavailableException('No password reset sender is configured.');
+        }
+
+        (new RequestPasswordReset(
+            $this->users,
+            $this->passwordResetRequests,
+            $this->passwordResetSender,
+            $this->clock,
+            $this->passwordResetPolicy,
+            $this->rateLimiters->passwordReset,
+        ))->execute($email);
+    }
+
+    public function resetPassword(string $token, string $newPassword): void
+    {
+        (new ResetPassword(
+            $this->users,
+            $this->credentials,
+            $this->passwordResetRequests,
+            $this->sessions,
+            $this->passwordHasher,
+            $this->idGenerator,
+            $this->clock,
+            $this->transactions,
+        ))->execute($token, $newPassword);
     }
 
     public function hasLocalPassword(string $userId): bool

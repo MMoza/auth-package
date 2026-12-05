@@ -7,8 +7,10 @@ namespace PhpAuth\Example\NativePhp;
 use GuzzleHttp\Client as GuzzleClient;
 use GuzzleHttp\Psr7\HttpFactory;
 use PhpAuth\Core\Auth;
+use PhpAuth\Core\AuthRateLimiters;
 use PhpAuth\Core\Clock\SystemClock;
 use PhpAuth\Core\Domain\Session\SessionExpirationPolicy;
+use PhpAuth\Example\NativePhp\Notification\FilePasswordResetSender;
 use PhpAuth\Example\NativePhp\Security\CsrfGuard;
 use PhpAuth\Example\NativePhp\Security\CsrfToken;
 use PhpAuth\Example\NativePhp\Security\FileRateLimiter;
@@ -35,6 +37,8 @@ final class Container
 
     public readonly FileRateLimiter $registerLimiter;
 
+    public readonly FileRateLimiter $passwordResetLimiter;
+
     public function __construct(public readonly Config $config)
     {
         $clock = new SystemClock();
@@ -51,6 +55,12 @@ final class Container
             $config->rateLimitWindowSeconds,
             $clock,
         );
+        $this->passwordResetLimiter = new FileRateLimiter(
+            $config->rateLimitDirectory,
+            $config->passwordResetAttemptsPerIp,
+            $config->rateLimitWindowSeconds,
+            $clock,
+        );
 
         $this->auth = PdoAuthFactory::create(
             pdo: PdoConnectionFactory::create($config->dsn, $config->dbUsername, $config->dbPassword),
@@ -58,8 +68,15 @@ final class Container
                 $config->absoluteLifetimeSeconds,
                 $config->idleTimeoutSeconds,
             ),
-            loginRateLimiter: $this->loginLimiter,
-            registerRateLimiter: $this->registerLimiter,
+            rateLimiters: new AuthRateLimiters(
+                login: $this->loginLimiter,
+                register: $this->registerLimiter,
+                passwordReset: $this->passwordResetLimiter,
+            ),
+            passwordResetSender: new FilePasswordResetSender(
+                $config->passwordResetMailDirectory,
+                $config->appBaseUrl,
+            ),
             clock: $clock,
         );
 

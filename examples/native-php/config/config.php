@@ -37,4 +37,8 @@ return new Config(
             redirectUri: $env('PHP_AUTH_OIDC_REDIRECT_URI', 'http://127.0.0.1:8081/oidc/keycloak/callback'),
         ),
     ],
+    passwordResetAttemptsPerIp: 5,
+    // Development only: the reset message is written here instead of being sent.
+    passwordResetMailDirectory: __DIR__ . '/../var/mail',
+    appBaseUrl: $env('PHP_AUTH_APP_URL', 'http://127.0.0.1:8081'),
 );

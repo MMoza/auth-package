@@ -107,6 +107,40 @@ $auth->changePassword($userId, $currentPassword, $newPassword);
 El registro exige una contraseña de al menos 8 caracteres y como máximo 4096
 bytes. El cambio de contraseña revoca todas las sesiones del usuario.
 
+## Recuperación de contraseña
+
+El core no envía correos: la aplicación implementa el remitente.
+
+```php
+use PhpAuth\Core\Contracts\Notification\PasswordResetSenderInterface;
+use PhpAuth\Core\Domain\Credentials\PasswordResetToken;
+use PhpAuth\Core\Domain\Identity\Email;
+
+final class MiRemitente implements PasswordResetSenderInterface
+{
+    public function send(Email $recipient, PasswordResetToken $token): void
+    {
+        $url = 'https://app.example.com/password-reset/complete?token=' . rawurlencode($token->toString());
+
+        // Enviar el correo con $url.
+    }
+}
+
+$auth = PdoAuthFactory::create($pdo, passwordResetSender: new MiRemitente());
+
+$auth->requestPasswordReset($email);            // misma respuesta siempre
+$auth->resetPassword($token, $newPassword);     // token de un solo uso
+```
+
+- `requestPasswordReset()` responde igual si el email no existe, si la cuenta
+  está deshabilitada o si existe, así que no sirve para enumerar usuarios.
+- El token caduca a los 30 minutos por defecto, solo vale una vez y solo para la
+  cuenta que lo solicitó. Al restablecer se revocan todas las sesiones.
+- Conviene limitar los envíos por IP desde la aplicación, además del límite por
+  email que aplica la librería.
+- El enlace lleva el token en la URL, que es inevitable en un correo. Evita que
+  esa URL acabe en logs o en la cabecera `Referer`.
+
 ## OpenID Connect
 
 ```php
@@ -196,6 +230,8 @@ $deleted = $auth->purgeSessions();
 | `UserCannotAuthenticateException` | Contraseña correcta, cuenta deshabilitada |
 | `DuplicateEmailException` | El email ya está registrado |
 | `InvalidEmailException`, `InvalidPasswordException` | Formato o política |
+| `InvalidPasswordResetTokenException` | Enlace de restablecimiento inválido, caducado o usado |
+| `PasswordResetUnavailableException` | Se pidió un restablecimiento sin remitente configurado |
 | `SessionNotFoundException`, `UserNotFoundException` | Recurso inexistente |
 | `TooManyAttemptsException` | Límite de intentos superado |
 | `OidcException` y sus subclases | Cualquier fallo del flujo federado |
@@ -217,5 +253,5 @@ Los mensajes de login y de registro no deben confirmar si un email existe
 
 - [ADRs](../adr/) — todas las decisiones, con su contexto.
 - [Ejemplo en PHP nativo](../../examples/native-php/README.md) — aplicación
-  completa con cookies, CSRF, limitador y Keycloak.
+  completa con cookies, CSRF, limitador, recuperación de contraseña y Keycloak.
 - [Guía de desarrollo](development.md) — cómo trabajar en el monorepo.

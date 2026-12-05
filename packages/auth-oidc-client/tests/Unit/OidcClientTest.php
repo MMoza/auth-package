@@ -6,6 +6,7 @@ namespace PhpAuth\Oidc\Tests\Unit;
 
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PhpAuth\Core\Auth;
+use PhpAuth\Core\Domain\Credentials\PasswordResetPolicy;
 use PhpAuth\Core\Domain\Session\SessionExpirationPolicy;
 use PhpAuth\Core\Security\NativePasswordHasher;
 use PhpAuth\Core\Security\RandomSessionTokenGenerator;
@@ -13,6 +14,7 @@ use PhpAuth\Core\Security\UuidV7Generator;
 use PhpAuth\Core\Tests\Support\FrozenClock;
 use PhpAuth\Core\Tests\Support\InMemoryCredentialRepository;
 use PhpAuth\Core\Tests\Support\InMemoryExternalIdentityRepository;
+use PhpAuth\Core\Tests\Support\InMemoryPasswordResetRequestRepository;
 use PhpAuth\Core\Tests\Support\InMemorySessionRepository;
 use PhpAuth\Core\Tests\Support\InMemoryTransactionManager;
 use PhpAuth\Core\Tests\Support\InMemoryUserRepository;
@@ -65,12 +67,14 @@ final class OidcClientTest extends TestCase
             credentials: $this->credentials,
             sessions: new InMemorySessionRepository(new OperationLog()),
             externalIdentities: $this->externalIdentities,
+            passwordResetRequests: new InMemoryPasswordResetRequestRepository(),
             transactions: new InMemoryTransactionManager(new OperationLog()),
             clock: $this->clock,
             passwordHasher: new NativePasswordHasher(),
             idGenerator: new UuidV7Generator($this->clock),
             tokenGenerator: new RandomSessionTokenGenerator(),
             sessionPolicy: SessionExpirationPolicy::default(),
+            passwordResetPolicy: PasswordResetPolicy::default(),
         );
 
         $psr17 = new Psr17Factory();

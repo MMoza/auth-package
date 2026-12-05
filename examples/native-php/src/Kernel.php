@@ -6,6 +6,7 @@ namespace PhpAuth\Example\NativePhp;
 
 use PhpAuth\Example\NativePhp\Controller\AuthController;
 use PhpAuth\Example\NativePhp\Controller\OidcController;
+use PhpAuth\Example\NativePhp\Controller\PasswordResetController;
 use PhpAuth\Example\NativePhp\Controller\ProfileController;
 use PhpAuth\Example\NativePhp\Http\Request;
 use PhpAuth\Example\NativePhp\Http\Response;
@@ -59,6 +60,7 @@ final readonly class Kernel
         $auth = new AuthController($this->container, $this->container->pages);
         $profile = new ProfileController($this->container, $this->container->pages);
         $oidc = new OidcController($this->container, $this->container->pages);
+        $passwordReset = new PasswordResetController($this->container, $this->container->pages);
 
         $session = $this->container->auth->validateSession(
             $request->cookie($this->container->config->sessionCookieName) ?? '',
@@ -77,6 +79,10 @@ final readonly class Kernel
             'GET /register' => $auth->showRegister($request),
             'POST /register' => $auth->register($request),
             'POST /logout' => $auth->logout($request),
+            'GET /password-reset' => $passwordReset->showRequest($request),
+            'POST /password-reset' => $passwordReset->request($request),
+            'GET /password-reset/complete' => $passwordReset->showComplete($request),
+            'POST /password-reset/complete' => $passwordReset->complete($request),
             'GET /profile' => $session === null
                 ? Response::redirect('/login')
                 : $profile->show($request, $session),

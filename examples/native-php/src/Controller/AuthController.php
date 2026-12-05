@@ -162,6 +162,14 @@ final readonly class AuthController
             return Messages::LINK_EXPIRED;
         }
 
+        if ($request->query('reset-requested') !== null) {
+            return Messages::RESET_REQUESTED;
+        }
+
+        if ($request->query('password-reset') !== null) {
+            return Messages::PASSWORD_RESET_DONE;
+        }
+
         return null;
     }
 }

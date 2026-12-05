@@ -6,9 +6,11 @@ namespace PhpAuth\Persistence\Pdo;
 
 use PDO;
 use PhpAuth\Core\Auth;
+use PhpAuth\Core\AuthRateLimiters;
 use PhpAuth\Core\Clock\SystemClock;
 use PhpAuth\Core\Contracts\Clock\ClockInterface;
-use PhpAuth\Core\Contracts\Security\RateLimiterInterface;
+use PhpAuth\Core\Contracts\Notification\PasswordResetSenderInterface;
+use PhpAuth\Core\Domain\Credentials\PasswordResetPolicy;
 use PhpAuth\Core\Domain\Session\SessionExpirationPolicy;
 use PhpAuth\Core\Security\NativePasswordHasher;
 use PhpAuth\Core\Security\RandomSessionTokenGenerator;
@@ -23,8 +25,9 @@ final class PdoAuthFactory
     public static function create(
         PDO $pdo,
         ?SessionExpirationPolicy $sessionPolicy = null,
-        ?RateLimiterInterface $loginRateLimiter = null,
-        ?RateLimiterInterface $registerRateLimiter = null,
+        ?PasswordResetPolicy $passwordResetPolicy = null,
+        ?AuthRateLimiters $rateLimiters = null,
+        ?PasswordResetSenderInterface $passwordResetSender = null,
         ?ClockInterface $clock = null,
     ): Auth {
         $clock ??= new SystemClock();
@@ -34,14 +37,16 @@ final class PdoAuthFactory
             credentials: new PdoCredentialRepository($pdo),
             sessions: new PdoSessionRepository($pdo),
             externalIdentities: new PdoExternalIdentityRepository($pdo),
+            passwordResetRequests: new PdoPasswordResetRequestRepository($pdo),
             transactions: new PdoTransactionManager($pdo),
             clock: $clock,
             passwordHasher: new NativePasswordHasher(),
             idGenerator: new UuidV7Generator($clock),
             tokenGenerator: new RandomSessionTokenGenerator(),
             sessionPolicy: $sessionPolicy ?? SessionExpirationPolicy::default(),
-            loginRateLimiter: $loginRateLimiter,
-            registerRateLimiter: $registerRateLimiter,
+            passwordResetPolicy: $passwordResetPolicy ?? PasswordResetPolicy::default(),
+            rateLimiters: $rateLimiters ?? new AuthRateLimiters(),
+            passwordResetSender: $passwordResetSender,
         );
     }
 }

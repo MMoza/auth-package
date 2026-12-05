@@ -28,6 +28,9 @@ final readonly class Config
         public string $oidcStateCookieName,
         public string $oidcStateSecret,
         public array $oidcProviders,
+        public int $passwordResetAttemptsPerIp,
+        public string $passwordResetMailDirectory,
+        public string $appBaseUrl,
     ) {
     }
 

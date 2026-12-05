@@ -34,4 +34,7 @@ final class Messages
     public const string PASSWORD_SET = 'Contraseña establecida. Ya puedes iniciar sesión con ella.';
     public const string PASSWORD_ALREADY_SET = 'Tu cuenta ya tiene una contraseña local.';
     public const string PASSWORD_SETUP_EXPIRED = 'La verificación con el proveedor ha caducado. Inténtalo de nuevo.';
+    public const string RESET_REQUESTED = 'Si el email corresponde a una cuenta, te hemos enviado un enlace para restablecer la contraseña.';
+    public const string PASSWORD_RESET_DONE = 'Contraseña restablecida. Inicia sesión con la nueva.';
+    public const string INVALID_RESET_TOKEN = 'El enlace no es válido, ha caducado o ya se ha usado. Pide uno nuevo.';
 }

@@ -17,12 +17,19 @@ use PhpAuth\Persistence\Pdo\PdoConnectionFactory;
  */
 final class TestDatabase
 {
-    private const array DATA_TABLES = ['sessions', 'credentials', 'external_identities', 'users'];
+    private const array DATA_TABLES = [
+        'sessions',
+        'credentials',
+        'external_identities',
+        'password_reset_requests',
+        'users',
+    ];
 
     private const array SCHEMA_TABLES = [
         'sessions',
         'credentials',
         'external_identities',
+        'password_reset_requests',
         'users',
         'php_auth_migrations',
     ];

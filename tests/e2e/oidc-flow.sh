@@ -15,6 +15,8 @@ APP_URL="${APP_URL:-http://127.0.0.1:8081}"
 KEYCLOAK_USER="${KEYCLOAK_USER:-demo}"
 KEYCLOAK_PASSWORD="${KEYCLOAK_PASSWORD:-demo-password-123}"
 NEW_PASSWORD="${NEW_PASSWORD:-another correct horse battery}"
+RESET_PASSWORD="${RESET_PASSWORD:-a third correct horse battery}"
+MAIL_DIR="${MAIL_DIR:-examples/native-php/var/mail}"
 
 workdir="$(mktemp -d)"
 trap 'rm -rf "$workdir"' EXIT
@@ -172,6 +174,60 @@ callback_url="$(keycloak_login "$jar5" "$authorization_url")"
 status="$(curl -sS -b "$jar5" -c "$jar5" -D "$workdir/login-callback.txt" -o /dev/null -w '%{http_code}' "$callback_url")"
 check "the federated login creates a session" "303" "$status"
 check "the federated login returns to the profile" "/profile" "$(location_of "$workdir/login-callback.txt")"
+
+printf '== 8. Password reset ==\n'
+rm -rf "$MAIL_DIR"
+jar6="$workdir/jar6.txt"
+curl -sS -c "$jar6" -o "$workdir/reset.html" "$APP_URL/password-reset"
+status="$(curl -sS -b "$jar6" -c "$jar6" -D "$workdir/reset-post.txt" -o /dev/null -w '%{http_code}' \
+    --data-urlencode "_csrf=$(csrf_token "$workdir/reset.html")" \
+    --data-urlencode "email=demo@example.com" \
+    "$APP_URL/password-reset")"
+check "the reset request is accepted" "303" "$status"
+check "the reset request returns to the login" "/login?reset-requested=1" "$(location_of "$workdir/reset-post.txt")"
+
+mail="$(ls -t "$MAIL_DIR"/*.txt 2>/dev/null | head -1)"
+token="$(grep -o 'token=[A-Za-z0-9_-]*' "$mail" 2>/dev/null | head -1 | cut -d= -f2)"
+if [ -n "$token" ]; then
+    check "a message with a token is delivered" "yes" "yes"
+else
+    check "a message with a token is delivered" "yes" "no"
+fi
+
+curl -sS -b "$jar6" -c "$jar6" -o "$workdir/complete.html" "$APP_URL/password-reset/complete?token=$token"
+status="$(curl -sS -b "$jar6" -c "$jar6" -D "$workdir/complete-post.txt" -o /dev/null -w '%{http_code}' \
+    --data-urlencode "_csrf=$(csrf_token "$workdir/complete.html")" \
+    --data-urlencode "token=$token" \
+    --data-urlencode "new_password=$RESET_PASSWORD" \
+    "$APP_URL/password-reset/complete")"
+check "the password is reset" "303" "$status"
+check "the reset returns to the login" "/login?password-reset=1" "$(location_of "$workdir/complete-post.txt")"
+
+status="$(curl -sS -b "$jar6" -c "$jar6" -o /dev/null -w '%{http_code}' \
+    --data-urlencode "_csrf=$(csrf_token "$workdir/complete.html")" \
+    --data-urlencode "token=$token" \
+    --data-urlencode "new_password=$RESET_PASSWORD" \
+    "$APP_URL/password-reset/complete")"
+check "the token cannot be used twice" "200" "$status"
+
+jar7="$workdir/jar7.txt"
+curl -sS -c "$jar7" -o "$workdir/login3.html" "$APP_URL/login"
+status="$(curl -sS -b "$jar7" -c "$jar7" -o /dev/null -w '%{http_code}' \
+    --data-urlencode "_csrf=$(csrf_token "$workdir/login3.html")" \
+    --data-urlencode "email=demo@example.com" \
+    --data-urlencode "password=$RESET_PASSWORD" \
+    "$APP_URL/login")"
+check "local login with the reset password" "303" "$status"
+
+before="$(ls "$MAIL_DIR"/*.txt 2>/dev/null | wc -l | tr -d ' ')"
+curl -sS -b "$jar6" -c "$jar6" -o "$workdir/reset2.html" "$APP_URL/password-reset"
+status="$(curl -sS -b "$jar6" -c "$jar6" -D "$workdir/reset2-post.txt" -o /dev/null -w '%{http_code}' \
+    --data-urlencode "_csrf=$(csrf_token "$workdir/reset2.html")" \
+    --data-urlencode "email=unknown@example.com" \
+    "$APP_URL/password-reset")"
+check "an unknown email gets the same answer" "/login?reset-requested=1" "$(location_of "$workdir/reset2-post.txt")"
+after="$(ls "$MAIL_DIR"/*.txt 2>/dev/null | wc -l | tr -d ' ')"
+check "an unknown email gets no message" "$before" "$after"
 
 if [ "$failures" -ne 0 ]; then
     printf '%d check(s) failed\n' "$failures" >&2

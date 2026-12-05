@@ -72,6 +72,8 @@ la política de expiración de sesión, se editan en `config/config.php`.
 | `POST` | `/profile/identities/unlink` | Desvincular un proveedor |
 | `GET` | `/oidc/{proveedor}` | Empezar el login federado |
 | `GET` | `/oidc/{proveedor}/callback` | Callback del proveedor |
+| `GET`, `POST` | `/password-reset` | Pedir un enlace de restablecimiento |
+| `GET`, `POST` | `/password-reset/complete` | Elegir la contraseña nueva |
 
 ## OpenID Connect
 
@@ -125,6 +127,19 @@ php examples/native-php/database/purge-sessions.php
 ```
 
 Conviene programarlo como tarea periódica.
+
+## Recuperación de contraseña
+
+En `/password-reset` se pide un enlace de restablecimiento. La respuesta es la
+misma exista o no el email, para no permitir enumerar usuarios.
+
+Como el ejemplo no envía correos, el remitente de desarrollo escribe el mensaje
+en `examples/native-php/var/mail/`. Para completar el flujo, abre el enlace que
+aparece en el último fichero de ese directorio.
+
+Una aplicación real implementa `PasswordResetSenderInterface` con su librería de
+correo. El enlace caduca en 30 minutos, es de un solo uso y al restablecer la
+contraseña se revocan todas las sesiones.
 
 ## Seguridad
 

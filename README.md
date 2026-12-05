@@ -14,7 +14,8 @@ separados y un cliente OpenID Connect con validación completa del ID Token.
 
 - Registro con email único y contraseña con hash Argon2id.
 - Login, sesiones con token opaco, validación, logout y revocación.
-- Cambio de contraseña con revocación de todas las sesiones.
+- Cambio de contraseña con revocación de todas las sesiones, y recuperación de
+  contraseña con token de un solo uso.
 - Controles contra enumeración de usuarios y puntos de extensión para limitar
   intentos.
 - Cliente OpenID Connect: Authorization Code Flow con PKCE, validación de
@@ -27,7 +28,9 @@ separados y un cliente OpenID Connect con validación completa del ID Token.
 
 - No toca cookies ni cabeceras: el transporte del token y la protección CSRF
   los decide la aplicación, con una guía y un ejemplo.
-- No envía correos: no hay recuperación de contraseña ni verificación de email.
+- No envía correos: el restablecimiento de contraseña entrega el token a un
+  remitente que implementa la aplicación.
+- No verifica el email en el registro.
 - No tiene roles, permisos, MFA, passkeys, SAML ni LDAP.
 - No es un proveedor de identidad.
 
@@ -134,13 +137,13 @@ Lo que debe hacer quien integra:
 - [Guía de integración](docs/getting-started/usage.md)
 - [Guía de desarrollo](docs/getting-started/development.md)
 - [Aplicación de ejemplo](examples/native-php/README.md)
-- [ADRs](docs/adr/) — 21 decisiones registradas
+- [ADRs](docs/adr/) — 22 decisiones registradas
 - [Política de seguridad](SECURITY.md)
 
 ## Pendiente
 
-- Recuperación de contraseña y verificación de email: necesitan un transporte
-  de correo que hoy no existe.
+- Verificación de email en el registro: se apoya en el mismo remitente que la
+  recuperación de contraseña, y es la pieza que falta para cerrar el alta.
 - Adaptadores PSR-15, Laravel y Symfony: se crearán cuando haya una aplicación
   que los necesite.
 - Publicación en Packagist y proceso de release.

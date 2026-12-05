@@ -26,4 +26,4 @@
     </ul>
 <?php } ?>
 
-<p><a href="/register">Crear una cuenta</a></p>
+<p><a href="/register">Crear una cuenta</a> · <a href="/password-reset">¿Olvidaste tu contraseña?</a></p>
