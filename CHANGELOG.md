@@ -9,6 +9,37 @@ incompatibles.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-06
+
+Adaptadores de framework e interfaz del ejemplo.
+
+### Añadido
+
+- `php-auth/laravel`: service provider con autodescubrimiento, configuración y
+  migraciones publicables, y los comandos `php-auth:migrate` y
+  `php-auth:purge`.
+- `php-auth/symfony`: bundle con configuración tipada, alias públicos
+  `php_auth.auth` y `php_auth.pdo`, y los mismos comandos en la consola.
+- Los dos adaptadores conectan remitentes de correo y limitadores de intentos
+  mediante la clase o el identificador de servicio que indique la aplicación.
+- El ejemplo nativo tiene una página de bienvenida con acceso a la
+  documentación, y `/login` y `/register` con tema claro y oscuro.
+- ADR 0026 con el alcance de los adaptadores.
+
+### Cambiado
+
+- Las dependencias entre paquetes pasan a `^0.2`.
+- El helper de plantillas del ejemplo se llama `esc()`, para no chocar con
+  `e()` de Laravel cuando ambas librerías conviven en el mismo proyecto.
+
+### Limitaciones conocidas
+
+- Los adaptadores no incluyen rutas, controladores, middleware, vistas ni
+  firewall: el transporte del token y CSRF siguen siendo de la aplicación.
+- El cliente OpenID Connect no se cablea en los adaptadores; se compone en la
+  aplicación igual que en el ejemplo.
+- Versiones probadas: Laravel 13 y Symfony 7.4 LTS.
+
 ## [0.1.0] - 2026-12-06
 
 Primera versión publicable del MVP.
@@ -54,5 +85,6 @@ Primera versión publicable del MVP.
 - La entrega de correo la implementa la aplicación mediante los contratos de
   remitente.
 
-[Unreleased]: https://github.com/MMoza/auth-package/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/MMoza/auth-package/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/MMoza/auth-package/releases/tag/v0.2.0
 [0.1.0]: https://github.com/MMoza/auth-package/releases/tag/v0.1.0

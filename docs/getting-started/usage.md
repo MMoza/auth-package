@@ -21,9 +21,9 @@ monorepo con repositorios de tipo `path`:
 ```json
 {
     "require": {
-        "php-auth/core": "^0.1",
-        "php-auth/persistence-pdo": "^0.1",
-        "php-auth/oidc-client": "^0.1"
+        "php-auth/core": "^0.2",
+        "php-auth/persistence-pdo": "^0.2",
+        "php-auth/oidc-client": "^0.2"
     },
     "repositories": [
         {
@@ -31,9 +31,9 @@ monorepo con repositorios de tipo `path`:
             "url": "../auth-package/packages/*",
             "options": {
                 "versions": {
-                    "php-auth/core": "0.1.0",
-                    "php-auth/oidc-client": "0.1.0",
-                    "php-auth/persistence-pdo": "0.1.0"
+                    "php-auth/core": "0.2.0",
+                    "php-auth/oidc-client": "0.2.0",
+                    "php-auth/persistence-pdo": "0.2.0"
                 }
             }
         }
@@ -43,6 +43,18 @@ monorepo con repositorios de tipo `path`:
 
 El adaptador PDO necesita `ext-pdo` y `ext-pdo_mysql`; el cliente OIDC,
 `ext-json` y `ext-openssl`.
+
+## Laravel y Symfony
+
+Los adaptadores de framework hacen este cableado por ti: registran `Auth`, el
+`PDO` y las migraciones en el contenedor, y añaden los comandos para migrar y
+purgar. No traen rutas, controladores ni vistas.
+
+- [Guía de Laravel](laravel.md) — Laravel 13.
+- [Guía de Symfony](symfony.md) — Symfony 7.4 LTS.
+
+Todo lo demás de esta guía sigue siendo aplicable: el token de sesión lo
+transporta la aplicación, CSRF es suyo y el correo se conecta con un remitente.
 
 ## Cableado mínimo
 
@@ -324,4 +336,5 @@ Los mensajes de login y de registro no deben confirmar si un email existe
 - [Ejemplo en PHP nativo](../../examples/native-php/README.md) — aplicación
   completa con cookies, CSRF, limitador, registro verificado, recuperación de
   contraseña y Keycloak.
+- [Guía de Laravel](laravel.md) y [guía de Symfony](symfony.md).
 - [Guía de desarrollo](development.md) — cómo trabajar en el monorepo.

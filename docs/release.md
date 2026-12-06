@@ -7,25 +7,27 @@ guía es la lista de pasos.
 
 1. Crear en GitHub los repositorios de los paquetes:
    - `MMoza/php-auth-core`
+   - `MMoza/php-auth-laravel`
    - `MMoza/php-auth-persistence-pdo`
    - `MMoza/php-auth-oidc-client`
+   - `MMoza/php-auth-symfony`
 2. Crear un token con permiso de escritura sobre esos repositorios y guardarlo
    como secreto `PACKAGES_TOKEN`.
 3. Definir la variable de Actions `SPLIT_PACKAGES_ENABLED` con el valor `true`.
-4. Hacer públicos los tres repositorios cuando se vayan a registrar en
+4. Hacer públicos los cinco repositorios cuando se vayan a registrar en
    Packagist.
 5. Registrar cada repositorio en Packagist y activar la integración con GitHub.
 
 ## Preparar la versión
 
-Suponiendo la versión `0.2.0`:
+Suponiendo la versión `0.3.0`:
 
 1. Actualizar `repositories[0].options.versions` en `composer.json` y en
    `examples/native-php/composer.json`.
-2. Actualizar las restricciones entre paquetes a `^0.2` en los `composer.json`
+2. Actualizar las restricciones entre paquetes a `^0.3` en los `composer.json`
    de `packages/*` que dependan de otro paquete.
 3. Actualizar `COMPOSER_ROOT_VERSION` en los flujos de CI.
-4. Añadir la sección `## [0.2.0] - AAAA-MM-DD` al `CHANGELOG`.
+4. Añadir la sección `## [0.3.0] - AAAA-MM-DD` al `CHANGELOG`.
 5. Actualizar el `composer.lock`:
 
    ```bash
@@ -35,7 +37,7 @@ Suponiendo la versión `0.2.0`:
 6. Comprobar que todo es coherente:
 
    ```bash
-   composer check:release 0.2.0
+   composer check:release 0.3.0
    composer ci
    composer test:integration
    ```
@@ -54,8 +56,8 @@ Suponiendo la versión `0.2.0`:
 Antes de etiquetar, comprobar que:
 
 - Los puntos de entrada documentados siguen siendo `PhpAuth\Core\Auth`,
-  `PhpAuth\Core\EmailVerification`, `PdoAuthFactory`, `OidcClient` y
-  `OidcClientFactory`.
+  `PhpAuth\Core\EmailVerification`, `PdoAuthFactory`, `OidcClient`,
+  `OidcClientFactory`, `PhpAuthServiceProvider` y `PhpAuthBundle`.
 - Ningún doble de test ni detalle de infraestructura está en `src/`; viven en
   `tests/Support` o en el paquete de persistencia.
 - Las excepciones nuevas están en la tabla de la guía de integración.
@@ -67,8 +69,8 @@ versión menor, pero debe quedar claro en el `CHANGELOG`.
 ## Etiquetar
 
 ```bash
-git tag -a v0.2.0 -m "php-auth 0.2.0"
-git push origin v0.2.0
+git tag -a v0.3.0 -m "php-auth 0.3.0"
+git push origin v0.3.0
 ```
 
 La etiqueta dispara dos flujos:
@@ -81,7 +83,7 @@ La etiqueta dispara dos flujos:
 ## Verificar
 
 1. La release de GitHub existe y sus notas son la sección correcta.
-2. Los tres repositorios divididos tienen la etiqueta `v0.2.0`.
+2. Los cinco repositorios divididos tienen la etiqueta `v0.3.0`.
 3. Packagist ha actualizado los paquetes.
 4. En un proyecto limpio:
 

@@ -30,10 +30,9 @@ desde el monorepo.
 
 ### Repositorios divididos
 
-- En cada etiqueta `vX.Y.Z`, un flujo de trabajo copia
-  `packages/auth-core`, `packages/auth-persistence-pdo` y
-  `packages/auth-oidc-client` a los repositorios `php-auth-core`,
-  `php-auth-persistence-pdo` y `php-auth-oidc-client`.
+- En cada etiqueta `vX.Y.Z`, un flujo de trabajo copia cada directorio de
+  `packages/*` a su repositorio: `php-auth-core`, `php-auth-laravel`,
+  `php-auth-persistence-pdo`, `php-auth-oidc-client` y `php-auth-symfony`.
 - Los repositorios divididos son de solo escritura desde CI: la fuente de verdad
   es siempre el monorepo y no se editan a mano.
 - El flujo usa un token con permiso de escritura sobre esos repositorios y se
@@ -57,7 +56,7 @@ desde el monorepo.
 ### Instalación verificada
 
 - `tests/release/install-from-packages.sh` crea un proyecto limpio, instala los
-  tres paquetes como lo haría un consumidor y ejecuta un `smoke` que comprueba
+  paquetes como lo haría un consumidor y ejecuta un `smoke` que comprueba
   el autoload, las versiones instaladas y que la fábrica PDO se puede construir.
 - La CI ejecuta esa prueba en cada cambio. No depende de Packagist: usa
   repositorios `path`, pero valida los manifiestos y el autoload reales de cada

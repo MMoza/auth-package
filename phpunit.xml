@@ -24,6 +24,8 @@
     <testsuites>
         <testsuite name="unit">
             <directory>packages/auth-core/tests/Unit</directory>
+            <directory>packages/auth-laravel/tests/Unit</directory>
+            <directory>packages/auth-symfony/tests/Unit</directory>
             <directory>packages/auth-oidc-client/tests/Unit</directory>
             <directory>packages/auth-persistence-pdo/tests/Unit</directory>
             <directory>examples/native-php/tests/Unit</directory>

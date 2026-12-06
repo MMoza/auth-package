@@ -8,8 +8,10 @@ declare(strict_types=1);
  * Usage: php smoke.php <project-directory> <expected-version>
  */
 
+use PhpAuth\Laravel\PhpAuthServiceProvider;
 use PhpAuth\Oidc\OidcClient;
 use PhpAuth\Persistence\Pdo\PdoAuthFactory;
+use PhpAuth\Symfony\PhpAuthBundle;
 
 $project = arguments(1);
 $expectedVersion = arguments(2);
@@ -18,8 +20,10 @@ require $project . '/vendor/autoload.php';
 
 $packages = [
     'php-auth/core',
+    'php-auth/laravel',
     'php-auth/persistence-pdo',
     'php-auth/oidc-client',
+    'php-auth/symfony',
 ];
 
 foreach ($packages as $package) {
@@ -39,6 +43,14 @@ $auth = PdoAuthFactory::create(new PDO('sqlite::memory:'));
 
 if (!class_exists(OidcClient::class)) {
     throw new RuntimeException('The OpenID Connect client is not autoloadable.');
+}
+
+if (!class_exists(PhpAuthServiceProvider::class)) {
+    throw new RuntimeException('The Laravel service provider is not autoloadable.');
+}
+
+if (!class_exists(PhpAuthBundle::class)) {
+    throw new RuntimeException('The Symfony bundle is not autoloadable.');
 }
 
 fwrite(STDOUT, sprintf('Consumer install OK: %s.', implode(', ', $packages)) . PHP_EOL);

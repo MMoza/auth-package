@@ -6,6 +6,10 @@ parameters:
         - tools
         - packages/auth-core/src
         - packages/auth-core/tests
+        - packages/auth-laravel/src
+        - packages/auth-laravel/tests
+        - packages/auth-symfony/src
+        - packages/auth-symfony/tests
         - packages/auth-oidc-client/src
         - packages/auth-oidc-client/tests
         - packages/auth-persistence-pdo/src

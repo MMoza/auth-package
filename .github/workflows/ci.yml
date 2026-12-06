@@ -24,7 +24,7 @@ jobs:
     env:
       # Keeps Composer from guessing the version of the packages when it validates
       # their manifests in isolation.
-      COMPOSER_ROOT_VERSION: 0.1.0
+      COMPOSER_ROOT_VERSION: 0.2.0
 
     steps:
       - name: Checkout
@@ -81,7 +81,7 @@ jobs:
           --health-start-period=30s
 
     env:
-      COMPOSER_ROOT_VERSION: 0.1.0
+      COMPOSER_ROOT_VERSION: 0.2.0
       PHP_AUTH_TEST_DSN: mysql:host=127.0.0.1;port=3306;dbname=php_auth_test;charset=utf8mb4
       PHP_AUTH_TEST_USER: php_auth
       PHP_AUTH_TEST_PASSWORD: php_auth
@@ -108,7 +108,7 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
-      COMPOSER_ROOT_VERSION: 0.1.0
+      COMPOSER_ROOT_VERSION: 0.2.0
 
     steps:
       - name: Checkout
@@ -146,7 +146,7 @@ jobs:
           --health-start-period=30s
 
     env:
-      COMPOSER_ROOT_VERSION: 0.1.0
+      COMPOSER_ROOT_VERSION: 0.2.0
 
     steps:
       - name: Checkout

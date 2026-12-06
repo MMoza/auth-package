@@ -22,7 +22,7 @@ php examples/native-php/database/migrate.php
 php -S 127.0.0.1:8080 -t examples/native-php/public examples/native-php/public/index.php
 ```
 
-Abre `http://127.0.0.1:8080/login`.
+Abre `http://127.0.0.1:8080/`: la página de bienvenida enlaza a la documentación y a `/login` y `/register`.
 
 El `docker-compose.yml` crea dos bases de datos: `php_auth_test`, para los tests
 de integración, y `php_auth_example`, para esta aplicación. La segunda se crea
@@ -60,7 +60,7 @@ la política de expiración de sesión, se editan en `config/config.php`.
 
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
-| `GET` | `/` | Redirige a `/profile` o a `/login` |
+| `GET` | `/` | Página de bienvenida con enlaces a la documentación |
 | `GET`, `POST` | `/register` | Pedir el enlace de registro |
 | `GET`, `POST` | `/register/complete` | Elegir la contraseña y activar la cuenta |
 | `GET`, `POST` | `/login` | Iniciar sesión |
@@ -75,6 +75,15 @@ la política de expiración de sesión, se editan en `config/config.php`.
 | `GET` | `/oidc/{proveedor}/callback` | Callback del proveedor |
 | `GET`, `POST` | `/password-reset` | Pedir un enlace de restablecimiento |
 | `GET`, `POST` | `/password-reset/complete` | Elegir la contraseña nueva |
+
+## Interfaz
+
+- La cabecera sigue la preferencia de color del sistema, y el botón de tema la
+  cambia y la recuerda en `localStorage`.
+- Las plantillas están en `templates/`, los estilos en
+  `public/assets/app.css` y el cambio de tema en `public/assets/app.js`.
+- El helper de escape de las plantillas se llama `esc()`, para no chocar con
+  `e()` de Laravel cuando ambas librerías conviven.
 
 ## OpenID Connect
 

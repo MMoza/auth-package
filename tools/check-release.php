@@ -11,8 +11,10 @@ declare(strict_types=1);
 
 const RELEASE_PACKAGES = [
     'php-auth/core' => 'auth-core',
+    'php-auth/laravel' => 'auth-laravel',
     'php-auth/persistence-pdo' => 'auth-persistence-pdo',
     'php-auth/oidc-client' => 'auth-oidc-client',
+    'php-auth/symfony' => 'auth-symfony',
 ];
 
 $root = dirname(__DIR__);

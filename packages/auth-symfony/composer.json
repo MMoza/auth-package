@@ -1,0 +1,39 @@
+{
+    "name": "php-auth/symfony",
+    "description": "Symfony integration for php-auth: bundle, configuration and migrations.",
+    "type": "symfony-bundle",
+    "license": "MIT",
+    "keywords": [
+        "authentication",
+        "auth",
+        "symfony",
+        "bundle"
+    ],
+    "homepage": "https://github.com/MMoza/auth-package",
+    "support": {
+        "issues": "https://github.com/MMoza/auth-package/issues",
+        "source": "https://github.com/MMoza/auth-package/tree/main/packages/auth-symfony"
+    },
+    "require": {
+        "php": "^8.4.1",
+        "php-auth/core": "^0.2",
+        "php-auth/persistence-pdo": "^0.2",
+        "symfony/config": "^7.4",
+        "symfony/console": "^7.4",
+        "symfony/dependency-injection": "^7.4",
+        "symfony/http-kernel": "^7.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "PhpAuth\\Symfony\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "PhpAuth\\Symfony\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

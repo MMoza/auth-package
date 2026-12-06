@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PhpAuth\Example\NativePhp;
 
 use PhpAuth\Example\NativePhp\Controller\AuthController;
+use PhpAuth\Example\NativePhp\Controller\HomeController;
 use PhpAuth\Example\NativePhp\Controller\OidcController;
 use PhpAuth\Example\NativePhp\Controller\PasswordResetController;
 use PhpAuth\Example\NativePhp\Controller\ProfileController;
@@ -58,6 +59,7 @@ final readonly class Kernel
     private function route(Request $request): Response
     {
         $auth = new AuthController($this->container, $this->container->pages);
+        $home = new HomeController($this->container->pages);
         $profile = new ProfileController($this->container, $this->container->pages);
         $oidc = new OidcController($this->container, $this->container->pages);
         $passwordReset = new PasswordResetController($this->container, $this->container->pages);
@@ -73,7 +75,7 @@ final readonly class Kernel
         }
 
         return match ($request->method() . ' ' . $request->path()) {
-            'GET /' => Response::redirect($session === null ? '/login' : '/profile'),
+            'GET /' => $home->show($request, $session !== null),
             'GET /login' => $auth->showLogin($request),
             'POST /login' => $auth->login($request),
             'GET /register' => $auth->showRegister($request),

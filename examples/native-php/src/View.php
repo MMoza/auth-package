@@ -22,7 +22,7 @@ final readonly class View
     {
         $content = $this->renderFile($template . '.php', $data);
 
-        return $this->renderFile('layout.php', $data + ['content' => $content]);
+        return $this->renderFile('layout.php', $data + ['content' => $content, 'template' => $template]);
     }
 
     /**

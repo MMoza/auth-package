@@ -19,8 +19,12 @@ jobs:
         include:
           - package: auth-core
             repository: php-auth-core
+          - package: auth-laravel
+            repository: php-auth-laravel
           - package: auth-persistence-pdo
             repository: php-auth-persistence-pdo
+          - package: auth-symfony
+            repository: php-auth-symfony
           - package: auth-oidc-client
             repository: php-auth-oidc-client
 

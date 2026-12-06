@@ -19,9 +19,8 @@ mencionará el aviso en las notas de la versión, sin detallar la explotación.
 ## Versiones
 
 El proyecto sigue versionado semántico por paquete. La rama `main` es la única
-que recibe correcciones de seguridad. La primera versión etiquetada es `0.1.0`;
-mientras la versión mayor sea `0`, una versión menor puede incluir cambios
-incompatibles.
+que recibe correcciones de seguridad. La versión actual es `0.2.0`; mientras la
+versión mayor sea `0`, una versión menor puede incluir cambios incompatibles.
 
 ## Qué se considera un problema de seguridad
 

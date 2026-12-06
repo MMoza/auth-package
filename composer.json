@@ -5,17 +5,27 @@
     "license": "MIT",
     "require": {
         "php": "^8.4.1",
-        "php-auth/core": "^0.1",
-        "php-auth/oidc-client": "^0.1",
-        "php-auth/persistence-pdo": "^0.1"
+        "php-auth/core": "^0.2",
+        "php-auth/oidc-client": "^0.2",
+        "php-auth/persistence-pdo": "^0.2"
     },
     "require-dev": {
         "friendsofphp/php-cs-fixer": "^3.95",
         "guzzlehttp/guzzle": "^7.9",
+        "illuminate/console": "^13.0",
+        "illuminate/contracts": "^13.0",
+        "illuminate/support": "^13.0",
+        "laravel/framework": "^13.0",
         "nyholm/psr7": "^1.8",
+        "php-auth/laravel": "^0.2",
+        "php-auth/symfony": "^0.2",
         "phpstan/phpstan": "^2.3",
         "phpstan/phpstan-strict-rules": "^2.1",
-        "phpunit/phpunit": "^13.5"
+        "phpunit/phpunit": "^13.5",
+        "symfony/config": "^7.4",
+        "symfony/console": "^7.4",
+        "symfony/dependency-injection": "^7.4",
+        "symfony/http-kernel": "^7.4"
     },
     "repositories": [
         {
@@ -23,9 +33,11 @@
             "url": "packages/*",
             "options": {
                 "versions": {
-                    "php-auth/core": "0.1.0",
-                    "php-auth/oidc-client": "0.1.0",
-                    "php-auth/persistence-pdo": "0.1.0"
+                    "php-auth/core": "0.2.0",
+                    "php-auth/laravel": "0.2.0",
+                    "php-auth/oidc-client": "0.2.0",
+                    "php-auth/persistence-pdo": "0.2.0",
+                    "php-auth/symfony": "0.2.0"
                 }
             }
         }
@@ -36,6 +48,8 @@
             "PhpAuth\\Core\\Tests\\": "packages/auth-core/tests/",
             "PhpAuth\\Persistence\\Pdo\\Tests\\": "packages/auth-persistence-pdo/tests/",
             "PhpAuth\\Oidc\\Tests\\": "packages/auth-oidc-client/tests/",
+            "PhpAuth\\Laravel\\Tests\\": "packages/auth-laravel/tests/",
+            "PhpAuth\\Symfony\\Tests\\": "packages/auth-symfony/tests/",
             "PhpAuth\\Example\\NativePhp\\": "examples/native-php/src/",
             "PhpAuth\\Example\\NativePhp\\Tests\\": "examples/native-php/tests/"
         }
@@ -47,8 +61,10 @@
         "validate:composer": [
             "composer validate --strict",
             "composer validate --strict --working-dir=packages/auth-core",
+            "composer validate --strict --working-dir=packages/auth-laravel",
             "composer validate --strict --working-dir=packages/auth-oidc-client",
             "composer validate --strict --working-dir=packages/auth-persistence-pdo",
+            "composer validate --strict --working-dir=packages/auth-symfony",
             "composer validate --strict --working-dir=examples/native-php"
         ],
         "lint": "php-cs-fixer fix --dry-run --diff",

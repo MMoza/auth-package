@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PhpAuth\Symfony\DependencyInjection;
+
+use Symfony\Component\Config\Definition\Builder\TreeBuilder;
+use Symfony\Component\Config\Definition\ConfigurationInterface;
+
+final class Configuration implements ConfigurationInterface
+{
+    public function getConfigTreeBuilder(): TreeBuilder
+    {
+        $treeBuilder = new TreeBuilder('php_auth');
+        $root = $treeBuilder->getRootNode();
+
+        $root
+            ->children()
+                ->arrayNode('connection')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode('dsn')
+                            ->defaultValue('%env(PHP_AUTH_DSN)%')
+                            ->cannotBeEmpty()
+                        ->end()
+                        ->scalarNode('username')
+                            ->defaultValue('%env(PHP_AUTH_DB_USER)%')
+                            ->cannotBeEmpty()
+                        ->end()
+                        ->scalarNode('password')
+                            ->defaultValue('%env(PHP_AUTH_DB_PASSWORD)%')
+                            ->cannotBeEmpty()
+                        ->end()
+                    ->end()
+                ->end()
+                ->arrayNode('session')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->integerNode('absolute_lifetime_seconds')
+                            ->defaultValue(43200)
+                            ->min(1)
+                        ->end()
+                        ->integerNode('idle_timeout_seconds')
+                            ->defaultValue(1800)
+                            ->min(1)
+                        ->end()
+                    ->end()
+                ->end()
+                ->arrayNode('password_reset')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->integerNode('token_lifetime_seconds')
+                            ->defaultValue(3600)
+                            ->min(1)
+                        ->end()
+                    ->end()
+                ->end()
+                ->arrayNode('registration')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->integerNode('email_verification_token_lifetime_seconds')
+                            ->defaultValue(86400)
+                            ->min(1)
+                        ->end()
+                        ->integerNode('pending_retention_seconds')
+                            ->defaultValue(604800)
+                            ->min(1)
+                        ->end()
+                    ->end()
+                ->end()
+                ->arrayNode('migrations')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode('path')
+                            ->defaultNull()
+                            ->info('Directory with custom SQL migrations. Null uses the package migrations.')
+                        ->end()
+                    ->end()
+                ->end()
+                ->arrayNode('senders')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode('password_reset')
+                            ->defaultNull()
+                            ->info('Service id implementing PasswordResetSenderInterface.')
+                        ->end()
+                        ->scalarNode('email_verification')
+                            ->defaultNull()
+                            ->info('Service id implementing EmailVerificationSenderInterface.')
+                        ->end()
+                    ->end()
+                ->end()
+                ->arrayNode('rate_limiters')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode('login')
+                            ->defaultNull()
+                            ->info('Service id implementing RateLimiterInterface.')
+                        ->end()
+                        ->scalarNode('register')
+                            ->defaultNull()
+                            ->info('Service id implementing RateLimiterInterface.')
+                        ->end()
+                        ->scalarNode('password_reset')
+                            ->defaultNull()
+                            ->info('Service id implementing RateLimiterInterface.')
+                        ->end()
+                        ->scalarNode('registration')
+                            ->defaultNull()
+                            ->info('Service id implementing RateLimiterInterface.')
+                        ->end()
+                    ->end()
+                ->end()
+            ->end();
+
+        return $treeBuilder;
+    }
+}

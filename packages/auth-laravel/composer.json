@@ -1,0 +1,45 @@
+{
+    "name": "php-auth/laravel",
+    "description": "Laravel integration for php-auth: service provider, configuration and migrations.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "authentication",
+        "auth",
+        "laravel",
+        "session"
+    ],
+    "homepage": "https://github.com/MMoza/auth-package",
+    "support": {
+        "issues": "https://github.com/MMoza/auth-package/issues",
+        "source": "https://github.com/MMoza/auth-package/tree/main/packages/auth-laravel"
+    },
+    "require": {
+        "php": "^8.4.1",
+        "illuminate/console": "^13.0",
+        "illuminate/contracts": "^13.0",
+        "illuminate/support": "^13.0",
+        "php-auth/core": "^0.2",
+        "php-auth/persistence-pdo": "^0.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "PhpAuth\\Laravel\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "PhpAuth\\Laravel\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "PhpAuth\\Laravel\\PhpAuthServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

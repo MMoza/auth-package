@@ -1,3 +1,3 @@
-<p class="error"><?= e($message) ?></p>
+<p class="error" role="alert"><?= esc($message) ?></p>
 
-<p><a href="/login">Ir al inicio de sesión</a></p>
+<p class="form-links"><a href="/login">Ir al inicio de sesión</a></p>

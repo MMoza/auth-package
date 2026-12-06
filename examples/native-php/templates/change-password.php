@@ -1,18 +1,23 @@
 <?php if ($error !== null) { ?>
-    <p class="error"><?= e($error) ?></p>
+    <p class="error" role="alert"><?= esc($error) ?></p>
 <?php } ?>
 
-<p>Al cambiar la contraseña se cerrarán todas tus sesiones.</p>
+<p class="muted">Al cambiar la contraseña se cerrarán todas tus sesiones.</p>
 
-<form method="post" action="/profile/password">
-    <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-    <label for="current_password">Contraseña actual</label>
-    <input type="password" id="current_password" name="current_password" autocomplete="current-password" required>
+<form method="post" action="/profile/password" class="form">
+    <input type="hidden" name="_csrf" value="<?= esc($csrfToken) ?>">
 
-    <label for="new_password">Nueva contraseña (mínimo 8 caracteres)</label>
-    <input type="password" id="new_password" name="new_password" autocomplete="new-password" minlength="8" required>
+    <div class="field">
+        <label for="current_password">Contraseña actual</label>
+        <input type="password" id="current_password" name="current_password" autocomplete="current-password" required>
+    </div>
 
-    <button type="submit">Cambiar contraseña</button>
+    <div class="field">
+        <label for="new_password">Nueva contraseña <span class="hint">mínimo 8 caracteres</span></label>
+        <input type="password" id="new_password" name="new_password" autocomplete="new-password" minlength="8" required>
+    </div>
+
+    <button class="button" type="submit">Cambiar contraseña</button>
 </form>
 
-<p><a href="/profile">Volver</a></p>
+<p class="form-links"><a href="/profile">Volver</a></p>

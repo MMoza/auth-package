@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# Installs the three packages in a clean project, as a consumer would, and runs
-# a smoke test against them. It uses path repositories because Packagist is a
+# Installs the packages in a clean project, as a consumer would, and runs a
+# smoke test against them. It uses path repositories because Packagist is a
 # manual step, but the manifests and the autoload are the real ones.
 set -euo pipefail
 
@@ -25,8 +25,10 @@ cat > "$temp/composer.json" <<JSON
     "type": "project",
     "require": {
         "php-auth/core": "$version",
+        "php-auth/laravel": "$version",
         "php-auth/persistence-pdo": "$version",
-        "php-auth/oidc-client": "$version"
+        "php-auth/oidc-client": "$version",
+        "php-auth/symfony": "$version"
     },
     "repositories": [
         {
@@ -35,8 +37,10 @@ cat > "$temp/composer.json" <<JSON
             "options": {
                 "versions": {
                     "php-auth/core": "$version",
+                    "php-auth/laravel": "$version",
                     "php-auth/persistence-pdo": "$version",
-                    "php-auth/oidc-client": "$version"
+                    "php-auth/oidc-client": "$version",
+                    "php-auth/symfony": "$version"
                 }
             }
         }

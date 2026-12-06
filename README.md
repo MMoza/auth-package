@@ -6,10 +6,9 @@ Librería PHP de autenticación para aplicaciones que no quieren depender de un
 framework. Un core pequeño y sin dependencias de infraestructura, adaptadores
 separados y un cliente OpenID Connect con validación completa del ID Token.
 
-> **Estado.** Versión 0.1.0 del MVP de autenticación local y cliente OIDC,
-> probada contra MySQL 8.4 y Keycloak 26. Los paquetes están preparados para
-> publicarse; no hay adaptadores de framework y todavía no están registrados en
-> Packagist.
+> **Estado.** Versión 0.2.0 con el MVP de autenticación local, el cliente OIDC y
+> los adaptadores de Laravel 13 y Symfony 7.4 LTS, probada contra MySQL 8.4 y
+> Keycloak 26. Todavía no está registrada en Packagist.
 
 ## Qué incluye
 
@@ -44,6 +43,12 @@ separados y un cliente OpenID Connect con validación completa del ID Token.
 | `php-auth/core` | `PhpAuth\Core\` | Dominio, casos de uso, contratos y la fachada `Auth`. Sin dependencias de framework ni de infraestructura. |
 | `php-auth/persistence-pdo` | `PhpAuth\Persistence\Pdo\` | Repositorios PDO, mapeo, transacciones, migraciones para MySQL 8 y `PdoAuthFactory`. |
 | `php-auth/oidc-client` | `PhpAuth\Oidc\` | Cliente OpenID Connect y la fachada `OidcClient`. |
+| `php-auth/laravel` | `PhpAuth\Laravel\` | Service provider, configuración y migraciones para Laravel 13. |
+| `php-auth/symfony` | `PhpAuth\Symfony\` | Bundle, configuración y migraciones para Symfony 7.4 LTS. |
+
+Los adaptadores de framework solo cablean el core: registran `Auth`, el `PDO` y
+las migraciones en el contenedor, y añaden comandos para migrar y purgar. Las
+rutas, las cookies y el correo siguen siendo de la aplicación.
 
 ## Uso rápido
 
@@ -80,6 +85,16 @@ $auth->completeRegistration($token, 'correct horse battery staple');
 La [guía de integración](docs/getting-started/usage.md) explica el resto:
 transporte del token, CSRF, verificación de email, OpenID Connect, límite de
 intentos, purga de datos caducados y las excepciones que conviene capturar.
+
+Con Laravel o Symfony el cableado ya está hecho:
+
+```bash
+composer require php-auth/laravel   # o php-auth/symfony
+php artisan php-auth:migrate        # o php bin/console php-auth:migrate
+```
+
+Las guías están en [Laravel](docs/getting-started/laravel.md) y
+[Symfony](docs/getting-started/symfony.md).
 
 ## Requisitos
 
@@ -150,19 +165,20 @@ Lo que debe hacer quien integra:
 
 - [Blueprint de arquitectura y MVP](docs/architecture/blueprint.md)
 - [Guía de integración](docs/getting-started/usage.md)
+- [Guía de Laravel](docs/getting-started/laravel.md)
+- [Guía de Symfony](docs/getting-started/symfony.md)
 - [Guía de desarrollo](docs/getting-started/development.md)
 - [Publicar una versión](docs/release.md)
 - [Registro de cambios](CHANGELOG.md)
 - [Aplicación de ejemplo](examples/native-php/README.md)
-- [ADRs](docs/adr/) — 25 decisiones registradas
+- [ADRs](docs/adr/) — 26 decisiones registradas
 - [Política de seguridad](SECURITY.md)
 
 ## Pendiente
 
 - Registrar los paquetes en Packagist: requiere hacer públicos los repositorios
   divididos y completar el paso manual de [la guía de release](docs/release.md).
-- Adaptadores PSR-15, Laravel y Symfony: se crearán cuando haya una aplicación
-  que los necesite.
+- Adaptador PSR-15: se creará cuando haya una aplicación que lo necesite.
 
 ## Licencia
 

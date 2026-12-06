@@ -1,29 +1,38 @@
 <?php if ($notice !== null) { ?>
-    <p class="notice"><?= e($notice) ?></p>
+    <p class="notice" role="status"><?= esc($notice) ?></p>
 <?php } ?>
 
 <?php if ($error !== null) { ?>
-    <p class="error"><?= e($error) ?></p>
+    <p class="error" role="alert"><?= esc($error) ?></p>
 <?php } ?>
 
-<form method="post" action="/login">
-    <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-    <label for="email">Email</label>
-    <input type="email" id="email" name="email" value="<?= e($email) ?>" autocomplete="email" required>
+<form method="post" action="/login" class="form">
+    <input type="hidden" name="_csrf" value="<?= esc($csrfToken) ?>">
 
-    <label for="password">Contraseña</label>
-    <input type="password" id="password" name="password" autocomplete="current-password" required>
+    <div class="field">
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" value="<?= esc($email) ?>" autocomplete="email" placeholder="tu@ejemplo.com" required>
+    </div>
 
-    <button type="submit">Iniciar sesión</button>
+    <div class="field">
+        <label for="password">Contraseña</label>
+        <input type="password" id="password" name="password" autocomplete="current-password" required>
+    </div>
+
+    <button class="button" type="submit">Iniciar sesión</button>
 </form>
 
 <?php if ($oidcProviders !== []) { ?>
-    <h2>O inicia sesión con un proveedor</h2>
-    <ul>
+    <div class="divider"><span>o continúa con</span></div>
+
+    <div class="provider-list">
         <?php foreach ($oidcProviders as $provider) { ?>
-            <li><a href="/oidc/<?= e($provider) ?>"><?= e($provider) ?></a></li>
+            <a class="button button--ghost" href="/oidc/<?= esc($provider) ?>">Continuar con <?= esc($provider) ?></a>
         <?php } ?>
-    </ul>
+    </div>
 <?php } ?>
 
-<p><a href="/register">Crear una cuenta</a> · <a href="/password-reset">¿Olvidaste tu contraseña?</a></p>
+<div class="form-links">
+    <p><a href="/register">Crear una cuenta</a></p>
+    <p><a href="/password-reset">¿Olvidaste tu contraseña?</a></p>
+</div>
