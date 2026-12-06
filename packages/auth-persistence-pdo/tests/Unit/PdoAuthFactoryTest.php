@@ -12,6 +12,7 @@ use PhpAuth\Core\Domain\Credentials\PasswordResetPolicy;
 use PhpAuth\Core\Domain\Identity\Email;
 use PhpAuth\Core\Domain\Identity\EmailVerificationPolicy;
 use PhpAuth\Core\Domain\Identity\EmailVerificationToken;
+use PhpAuth\Core\Domain\Identity\PendingRegistrationPolicy;
 use PhpAuth\Core\Domain\Session\SessionExpirationPolicy;
 use PhpAuth\Core\Security\NativePasswordHasher;
 use PhpAuth\Persistence\Pdo\PdoAuthFactory;
@@ -42,6 +43,11 @@ final class PdoAuthFactoryTest extends TestCase
         self::assertInstanceOf(NativePasswordHasher::class, $auth->passwordHasher);
         self::assertNull($auth->passwordResetSender);
         self::assertNull($auth->emailVerification);
+        self::assertNotNull($auth->pendingRegistrationPolicy);
+        self::assertSame(
+            PendingRegistrationPolicy::DEFAULT_RETENTION_SECONDS,
+            $auth->pendingRegistrationPolicy->retentionSeconds(),
+        );
         self::assertNull($auth->rateLimiters->login);
         self::assertNull($auth->rateLimiters->register);
         self::assertNull($auth->rateLimiters->passwordReset);
@@ -78,6 +84,15 @@ final class PdoAuthFactoryTest extends TestCase
 
         self::assertSame($sessionPolicy, $auth->sessionPolicy);
         self::assertSame($passwordResetPolicy, $auth->passwordResetPolicy);
+    }
+
+    public function testUsesTheGivenPendingRegistrationPolicy(): void
+    {
+        $policy = PendingRegistrationPolicy::create(3600);
+
+        $auth = PdoAuthFactory::create(new PDO('sqlite::memory:'), pendingRegistrationPolicy: $policy);
+
+        self::assertSame($policy, $auth->pendingRegistrationPolicy);
     }
 
     public function testUsesTheGivenRateLimiters(): void

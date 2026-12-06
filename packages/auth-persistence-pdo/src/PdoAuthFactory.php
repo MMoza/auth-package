@@ -13,6 +13,7 @@ use PhpAuth\Core\Contracts\Notification\EmailVerificationSenderInterface;
 use PhpAuth\Core\Contracts\Notification\PasswordResetSenderInterface;
 use PhpAuth\Core\Domain\Credentials\PasswordResetPolicy;
 use PhpAuth\Core\Domain\Identity\EmailVerificationPolicy;
+use PhpAuth\Core\Domain\Identity\PendingRegistrationPolicy;
 use PhpAuth\Core\Domain\Session\SessionExpirationPolicy;
 use PhpAuth\Core\EmailVerification;
 use PhpAuth\Core\Security\NativePasswordHasher;
@@ -33,6 +34,7 @@ final class PdoAuthFactory
         ?PasswordResetSenderInterface $passwordResetSender = null,
         ?EmailVerificationSenderInterface $emailVerificationSender = null,
         ?EmailVerificationPolicy $emailVerificationPolicy = null,
+        ?PendingRegistrationPolicy $pendingRegistrationPolicy = null,
         ?ClockInterface $clock = null,
     ): Auth {
         $clock ??= new SystemClock();
@@ -59,6 +61,7 @@ final class PdoAuthFactory
                     sender: $emailVerificationSender,
                     policy: $emailVerificationPolicy ?? EmailVerificationPolicy::default(),
                 ),
+            pendingRegistrationPolicy: $pendingRegistrationPolicy ?? PendingRegistrationPolicy::default(),
         );
     }
 }

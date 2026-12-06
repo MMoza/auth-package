@@ -100,6 +100,32 @@ trait PasswordResetRequestRepositoryContract
         self::assertNull($repository->findByTokenHash($request->tokenHash()));
     }
 
+    public function testPurgeExpiredDeletesOnlyTheExpiredRequests(): void
+    {
+        $repository = $this->passwordResetRequestsOnEmptyStorage();
+        $this->persistUsers();
+        $request = self::request(self::USER_ID, self::token());
+        $repository->add($request);
+
+        $deleted = $repository->purgeExpired(self::now()->modify('+31 minutes'));
+
+        self::assertSame(1, $deleted);
+        self::assertNull($repository->findByTokenHash($request->tokenHash()));
+    }
+
+    public function testPurgeExpiredKeepsRequestsThatCanStillBeUsed(): void
+    {
+        $repository = $this->passwordResetRequestsOnEmptyStorage();
+        $this->persistUsers();
+        $request = self::request(self::USER_ID, self::token());
+        $repository->add($request);
+
+        $deleted = $repository->purgeExpired(self::now()->modify('+29 minutes'));
+
+        self::assertSame(0, $deleted);
+        self::assertNotNull($repository->findByTokenHash($request->tokenHash()));
+    }
+
     private function persistUsers(): void
     {
         $this->persistUser(self::user(self::USER_ID, 'user@example.com'));

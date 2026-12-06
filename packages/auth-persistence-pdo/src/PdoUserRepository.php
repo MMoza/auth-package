@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PhpAuth\Persistence\Pdo;
 
+use DateTimeImmutable;
 use PDO;
 use PDOException;
 use PDOStatement;
@@ -12,6 +13,8 @@ use PhpAuth\Core\Domain\Identity\DuplicateEmailException;
 use PhpAuth\Core\Domain\Identity\Email;
 use PhpAuth\Core\Domain\Identity\User;
 use PhpAuth\Core\Domain\Identity\UserId;
+use PhpAuth\Core\Domain\Identity\UserStatus;
+use PhpAuth\Persistence\Pdo\Mapping\DateTimeCodec;
 use PhpAuth\Persistence\Pdo\Mapping\UserMapper;
 use PhpAuth\Persistence\Pdo\Mapping\UuidCodec;
 
@@ -70,6 +73,22 @@ final class PdoUserRepository implements UserRepositoryInterface
             'status' => $row['status'],
             'updated_at' => $row['updated_at'],
         ]);
+    }
+
+    public function purgePendingVerification(DateTimeImmutable $lastRequestBefore): int
+    {
+        $statement = $this->pdo->prepare(
+            'DELETE users FROM users'
+            . ' LEFT JOIN email_verification_requests ON email_verification_requests.user_id = users.id'
+            . ' WHERE users.status = :status'
+            . ' AND COALESCE(email_verification_requests.requested_at, users.created_at) <= :last_request_before',
+        );
+        $statement->execute([
+            'status' => UserStatus::PendingVerification->value,
+            'last_request_before' => DateTimeCodec::toDatabase($lastRequestBefore),
+        ]);
+
+        return $statement->rowCount();
     }
 
     private function fetchUser(PDOStatement $statement): ?User

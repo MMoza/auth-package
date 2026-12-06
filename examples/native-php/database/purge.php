@@ -26,6 +26,8 @@ if (!$loaded) {
     exit(1);
 }
 
-$deleted = (new Container(Config::load(__DIR__ . '/../config/config.php')))->auth->purgeSessions();
+$auth = (new Container(Config::load(__DIR__ . '/../config/config.php')))->auth;
 
-fwrite(STDOUT, sprintf('Sesiones eliminadas: %d', $deleted) . PHP_EOL);
+fwrite(STDOUT, sprintf('Sesiones eliminadas: %d', $auth->purgeSessions()) . PHP_EOL);
+fwrite(STDOUT, sprintf('Registros pendientes eliminados: %d', $auth->purgePendingRegistrations()) . PHP_EOL);
+fwrite(STDOUT, sprintf('Solicitudes de contraseña eliminadas: %d', $auth->purgeExpiredPasswordResetRequests()) . PHP_EOL);

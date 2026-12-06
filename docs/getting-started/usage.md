@@ -264,13 +264,27 @@ Los casos de uso usan las claves `login:`, `register:`, `password-reset:` y
 `registration:` seguidas del email. El contrato es `RateLimiterInterface`, con un
 único método `consume(string $key)`.
 
-## Purga de sesiones
+## Purga de datos caducados
 
-Las sesiones revocadas y caducadas no se borran solas. Conviene programar una
-tarea:
+Las sesiones revocadas y caducadas, los registros que nunca se completaron y las
+solicitudes de restablecimiento vencidas no se borran solos. Conviene programar
+una tarea:
 
 ```php
-$deleted = $auth->purgeSessions();
+$auth->purgeSessions();
+$auth->purgePendingRegistrations();
+$auth->purgeExpiredPasswordResetRequests();
+```
+
+Los registros pendientes se conservan siete días desde su solicitud más reciente
+([ADR 0024](../adr/0024-purge-of-pending-registrations.md)). La política se
+configura en la fábrica:
+
+```php
+$auth = PdoAuthFactory::create(
+    $pdo,
+    pendingRegistrationPolicy: PendingRegistrationPolicy::create(86400 * 30),
+);
 ```
 
 ## Excepciones que conviene capturar
@@ -299,7 +313,8 @@ Los mensajes de login y de registro no deben confirmar si un email existe
 - Cambios de estado por POST, con CSRF.
 - El token de sesión nunca en URLs, logs ni mensajes de error.
 - Límite de intentos por IP y por email.
-- Tarea programada que llame a `purgeSessions()`.
+- Tarea programada que llame a `purgeSessions()`,
+  `purgePendingRegistrations()` y `purgeExpiredPasswordResetRequests()`.
 - El secreto del estado OIDC es aleatorio y no se versiona.
 - El `redirect_uri` de cada proveedor apunta exactamente al callback.
 

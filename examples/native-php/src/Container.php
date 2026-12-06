@@ -10,6 +10,7 @@ use PhpAuth\Core\Auth;
 use PhpAuth\Core\AuthRateLimiters;
 use PhpAuth\Core\Clock\SystemClock;
 use PhpAuth\Core\Domain\Identity\EmailVerificationPolicy;
+use PhpAuth\Core\Domain\Identity\PendingRegistrationPolicy;
 use PhpAuth\Core\Domain\Session\SessionExpirationPolicy;
 use PhpAuth\Example\NativePhp\Notification\FileEmailVerificationSender;
 use PhpAuth\Example\NativePhp\Notification\FilePasswordResetSender;
@@ -94,6 +95,9 @@ final class Container
             ),
             emailVerificationPolicy: EmailVerificationPolicy::create(
                 $config->emailVerificationTokenLifetimeSeconds,
+            ),
+            pendingRegistrationPolicy: PendingRegistrationPolicy::create(
+                $config->pendingRegistrationRetentionSeconds,
             ),
             clock: $clock,
         );

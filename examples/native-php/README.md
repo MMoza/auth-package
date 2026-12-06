@@ -118,16 +118,18 @@ marcha y la base `php_auth_example` vacía:
 bash tests/e2e/oidc-flow.sh
 ```
 
-## Purga de sesiones
+## Purga de datos caducados
 
-Las sesiones revocadas y caducadas no se borran solas. Para limpiarlas, desde la
-raíz del monorepo:
+Las sesiones revocadas y caducadas, los registros que nunca se completaron y las
+solicitudes de restablecimiento vencidas no se borran solos. Para limpiarlos,
+desde la raíz del monorepo:
 
 ```bash
-php examples/native-php/database/purge-sessions.php
+php examples/native-php/database/purge.php
 ```
 
-Conviene programarlo como tarea periódica.
+Conviene programarlo como tarea periódica. Los registros pendientes se conservan
+siete días desde su solicitud más reciente.
 
 ## Registro con verificación de email
 

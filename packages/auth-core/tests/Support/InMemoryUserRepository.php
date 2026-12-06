@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace PhpAuth\Core\Tests\Support;
 
+use DateTimeImmutable;
 use PhpAuth\Core\Contracts\Persistence\UserRepositoryInterface;
 use PhpAuth\Core\Domain\Identity\DuplicateEmailException;
 use PhpAuth\Core\Domain\Identity\Email;
 use PhpAuth\Core\Domain\Identity\User;
 use PhpAuth\Core\Domain\Identity\UserId;
+use PhpAuth\Core\Domain\Identity\UserStatus;
 use RuntimeException;
 use Throwable;
 
@@ -19,8 +21,10 @@ final class InMemoryUserRepository implements UserRepositoryInterface
 
     private ?Throwable $addFailure = null;
 
-    public function __construct(private readonly OperationLog $log)
-    {
+    public function __construct(
+        private readonly OperationLog $log,
+        private readonly ?InMemoryEmailVerificationRequestRepository $verificationRequests = null,
+    ) {
     }
 
     public function findByEmail(Email $email): ?User
@@ -74,6 +78,29 @@ final class InMemoryUserRepository implements UserRepositoryInterface
         }
 
         $this->users[$key] = $user;
+    }
+
+    public function purgePendingVerification(DateTimeImmutable $lastRequestBefore): int
+    {
+        $this->log->record('users.purgePendingVerification');
+
+        $deleted = 0;
+
+        foreach ($this->users as $key => $user) {
+            if ($user->status() !== UserStatus::PendingVerification) {
+                continue;
+            }
+
+            $lastRequestAt = $this->verificationRequests?->lastRequestedAtFor($user->id())
+                ?? $user->createdAt();
+
+            if ($lastRequestAt <= $lastRequestBefore) {
+                unset($this->users[$key]);
+                $deleted++;
+            }
+        }
+
+        return $deleted;
     }
 
     /**

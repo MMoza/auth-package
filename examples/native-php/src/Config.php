@@ -33,6 +33,7 @@ final readonly class Config
         public string $mailDirectory,
         public string $appBaseUrl,
         public int $emailVerificationTokenLifetimeSeconds,
+        public int $pendingRegistrationRetentionSeconds,
     ) {
     }
 

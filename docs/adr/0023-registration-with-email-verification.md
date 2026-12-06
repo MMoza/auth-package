@@ -76,8 +76,8 @@ un contrato de remitente y un token de un solo uso, y este flujo lo reutiliza.
 - El enlace lleva el token en la URL, que es inevitable en un correo. La
   aplicación debe evitar que esa URL acabe en logs o en la cabecera `Referer`.
 - Una cuenta pendiente ocupa su email hasta que se completa, se deshabilita o se
-  borra. El token caduca, pero la cuenta no se purga sola: hace falta una tarea
-  programada cuando haya un consumidor real.
+  borra. La cuenta no se purga sola: hace falta una tarea programada, que el ADR
+  0024 resuelve con una retención de siete días desde la última solicitud.
 - Pedir el registro varias veces para la misma cuenta pendiente reenvía el
   enlace y sustituye el token anterior.
 - El login federado no cambia: sigue aprovisionando cuentas activas, porque el

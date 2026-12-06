@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PhpAuth\Core\Tests\Support;
 
+use DateTimeImmutable;
 use PhpAuth\Core\Contracts\Persistence\PasswordResetRequestRepositoryInterface;
 use PhpAuth\Core\Domain\Credentials\HashedPasswordResetToken;
 use PhpAuth\Core\Domain\Credentials\PasswordResetRequest;
@@ -32,6 +33,20 @@ final class InMemoryPasswordResetRequestRepository implements PasswordResetReque
     public function remove(PasswordResetRequest $request): void
     {
         unset($this->requests[$request->userId()->toString()]);
+    }
+
+    public function purgeExpired(DateTimeImmutable $now): int
+    {
+        $deleted = 0;
+
+        foreach ($this->requests as $key => $request) {
+            if ($request->isExpiredAt($now)) {
+                unset($this->requests[$key]);
+                $deleted++;
+            }
+        }
+
+        return $deleted;
     }
 
     /**

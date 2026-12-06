@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace PhpAuth\Core\Tests\Support;
 
+use DateTimeImmutable;
 use PhpAuth\Core\Contracts\Persistence\EmailVerificationRequestRepositoryInterface;
 use PhpAuth\Core\Domain\Identity\EmailVerificationRequest;
 use PhpAuth\Core\Domain\Identity\HashedEmailVerificationToken;
+use PhpAuth\Core\Domain\Identity\UserId;
 
 final class InMemoryEmailVerificationRequestRepository implements EmailVerificationRequestRepositoryInterface
 {
@@ -40,5 +42,10 @@ final class InMemoryEmailVerificationRequestRepository implements EmailVerificat
     public function all(): array
     {
         return array_values($this->requests);
+    }
+
+    public function lastRequestedAtFor(UserId $userId): ?DateTimeImmutable
+    {
+        return ($this->requests[$userId->toString()] ?? null)?->requestedAt();
     }
 }

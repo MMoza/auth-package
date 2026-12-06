@@ -19,7 +19,9 @@ uso y sus dependencias.
   los colaboradores por constructor, con argumentos con nombre, y expone
   acciones con parámetros escalares: `register`, `login`, `validateSession`,
   `logout`, `changePassword`, `revokeSession`, `revokeAllSessions`,
-  `hasLocalPassword`, `externalIdentitiesOf` y `purgeSessions`.
+  `hasLocalPassword`, `externalIdentitiesOf` y `purgeSessions`. Los ADR 0022,
+  0023 y 0024 añaden la recuperación de contraseña, el registro verificado y las
+  purgas programadas.
 - Los colaboradores de `Auth` son propiedades públicas de solo lectura, para que
   otros paquetes se cableen desde la misma instancia.
 - `PhpAuth\Persistence\Pdo\PdoAuthFactory::create()` construye un `Auth` con
@@ -29,8 +31,8 @@ uso y sus dependencias.
   cliente HTTP y el caché de la aplicación.
 - Los casos de uso siguen siendo públicos: la fachada no los sustituye, los
   agrupa.
-- `Auth` recibe dos limitadores, uno para login y otro para registro, porque
-  tienen perfiles de abuso distintos.
+- `Auth` recibe un limitador por propósito, porque tienen perfiles de abuso
+  distintos.
 
 ## Consecuencias
 

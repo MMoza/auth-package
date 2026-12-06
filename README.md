@@ -25,6 +25,7 @@ separados y un cliente OpenID Connect con validación completa del ID Token.
 - Aprovisionamiento de cuentas federadas, vinculación y desvinculación de
   identidades, y establecimiento de contraseña con verificación en el
   proveedor.
+- Purga programable de sesiones, registros pendientes y solicitudes caducadas.
 
 ## Qué no incluye
 
@@ -77,7 +78,7 @@ $auth->completeRegistration($token, 'correct horse battery staple');
 
 La [guía de integración](docs/getting-started/usage.md) explica el resto:
 transporte del token, CSRF, verificación de email, OpenID Connect, límite de
-intentos, purga de sesiones y las excepciones que conviene capturar.
+intentos, purga de datos caducados y las excepciones que conviene capturar.
 
 ## Requisitos
 
@@ -141,7 +142,8 @@ Lo que debe hacer quien integra:
 - Cambios de estado por POST con protección CSRF.
 - Límite de intentos por IP, además del límite por email que aplica la
   librería.
-- Una tarea programada que purgue las sesiones caducadas.
+- Una tarea programada que purgue las sesiones caducadas, los registros
+  pendientes y las solicitudes caducadas.
 
 ## Documentación
 
@@ -149,13 +151,11 @@ Lo que debe hacer quien integra:
 - [Guía de integración](docs/getting-started/usage.md)
 - [Guía de desarrollo](docs/getting-started/development.md)
 - [Aplicación de ejemplo](examples/native-php/README.md)
-- [ADRs](docs/adr/) — 23 decisiones registradas
+- [ADRs](docs/adr/) — 24 decisiones registradas
 - [Política de seguridad](SECURITY.md)
 
 ## Pendiente
 
-- Purga de cuentas pendientes de verificación: el enlace caduca, pero la cuenta
-  pendiente permanece. Necesita una tarea programada cuando haya un consumidor.
 - Adaptadores PSR-15, Laravel y Symfony: se crearán cuando haya una aplicación
   que los necesite.
 - Publicación en Packagist y proceso de release.

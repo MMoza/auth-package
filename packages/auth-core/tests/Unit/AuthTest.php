@@ -188,6 +188,48 @@ final class AuthTest extends TestCase
         self::assertSame([], $this->sessions->all());
     }
 
+    public function testPurgesThePendingRegistrationsThatExceedTheRetention(): void
+    {
+        $user = User::registerPending(
+            UserId::fromString(self::USER_ID),
+            Email::fromString('user@example.com'),
+            $this->clock->now(),
+        );
+        $this->users->add($user);
+        $this->clock->set($this->clock->now()->modify('+7 days +1 second'));
+
+        $deleted = $this->auth->purgePendingRegistrations();
+
+        self::assertSame(1, $deleted);
+        self::assertSame([], $this->users->all());
+    }
+
+    public function testKeepsThePendingRegistrationsWithinTheRetention(): void
+    {
+        $this->users->add(User::registerPending(
+            UserId::fromString(self::USER_ID),
+            Email::fromString('user@example.com'),
+            $this->clock->now(),
+        ));
+        $this->clock->set($this->clock->now()->modify('+6 days'));
+
+        $deleted = $this->auth->purgePendingRegistrations();
+
+        self::assertSame(0, $deleted);
+        self::assertCount(1, $this->users->all());
+    }
+
+    public function testPurgesTheExpiredPasswordResetRequests(): void
+    {
+        $this->auth->register('user@example.com', self::PASSWORD);
+        $this->auth->requestPasswordReset('user@example.com');
+        $this->clock->set($this->clock->now()->modify('+31 minutes'));
+
+        $deleted = $this->auth->purgeExpiredPasswordResetRequests();
+
+        self::assertSame(1, $deleted);
+    }
+
     public function testResetsThePasswordWithTheDeliveredToken(): void
     {
         $this->auth->register('user@example.com', self::PASSWORD);

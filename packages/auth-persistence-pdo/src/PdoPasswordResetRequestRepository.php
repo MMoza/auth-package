@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace PhpAuth\Persistence\Pdo;
 
+use DateTimeImmutable;
 use PDO;
 use PhpAuth\Core\Contracts\Persistence\PasswordResetRequestRepositoryInterface;
 use PhpAuth\Core\Domain\Credentials\HashedPasswordResetToken;
 use PhpAuth\Core\Domain\Credentials\PasswordResetRequest;
+use PhpAuth\Persistence\Pdo\Mapping\DateTimeCodec;
 use PhpAuth\Persistence\Pdo\Mapping\PasswordResetRequestMapper;
 
 final class PdoPasswordResetRequestRepository implements PasswordResetRequestRepositoryInterface
@@ -49,5 +51,15 @@ final class PdoPasswordResetRequestRepository implements PasswordResetRequestRep
     {
         $statement = $this->pdo->prepare('DELETE FROM password_reset_requests WHERE user_id = :user_id');
         $statement->execute(['user_id' => PasswordResetRequestMapper::toRow($request)['user_id']]);
+    }
+
+    public function purgeExpired(DateTimeImmutable $now): int
+    {
+        $statement = $this->pdo->prepare(
+            'DELETE FROM password_reset_requests WHERE expires_at <= :now',
+        );
+        $statement->execute(['now' => DateTimeCodec::toDatabase($now)]);
+
+        return $statement->rowCount();
     }
 }

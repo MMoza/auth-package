@@ -16,6 +16,8 @@ use PhpAuth\Core\Application\Login\LoginUserRequest;
 use PhpAuth\Core\Application\Login\LoginUserResult;
 use PhpAuth\Core\Application\Logout\LogoutUser;
 use PhpAuth\Core\Application\Logout\LogoutUserRequest;
+use PhpAuth\Core\Application\PurgeExpiredPasswordResetRequests\PurgeExpiredPasswordResetRequests;
+use PhpAuth\Core\Application\PurgePendingRegistrations\PurgePendingRegistrations;
 use PhpAuth\Core\Application\PurgeSessions\PurgeSessions;
 use PhpAuth\Core\Application\Register\RegisterUser;
 use PhpAuth\Core\Application\Register\RegisterUserRequest;
@@ -43,6 +45,7 @@ use PhpAuth\Core\Contracts\Security\SessionTokenGeneratorInterface;
 use PhpAuth\Core\Contracts\Transaction\TransactionManagerInterface;
 use PhpAuth\Core\Domain\Credentials\PasswordResetPolicy;
 use PhpAuth\Core\Domain\Identity\ExternalIdentity;
+use PhpAuth\Core\Domain\Identity\PendingRegistrationPolicy;
 use PhpAuth\Core\Domain\Identity\UserId;
 use PhpAuth\Core\Domain\Session\SessionExpirationPolicy;
 
@@ -71,6 +74,7 @@ final readonly class Auth
         public AuthRateLimiters $rateLimiters = new AuthRateLimiters(),
         public ?PasswordResetSenderInterface $passwordResetSender = null,
         public ?EmailVerification $emailVerification = null,
+        public ?PendingRegistrationPolicy $pendingRegistrationPolicy = null,
     ) {
     }
 
@@ -257,5 +261,31 @@ final readonly class Auth
     public function purgeSessions(): int
     {
         return (new PurgeSessions($this->sessions, $this->clock, $this->sessionPolicy))->execute();
+    }
+
+    /**
+     * Deletes the accounts that are still pending email verification after the
+     * retention period. Intended for a scheduled task, not for every request.
+     *
+     * @return int the number of deleted accounts
+     */
+    public function purgePendingRegistrations(): int
+    {
+        return (new PurgePendingRegistrations(
+            $this->users,
+            $this->clock,
+            $this->pendingRegistrationPolicy ?? PendingRegistrationPolicy::default(),
+        ))->execute();
+    }
+
+    /**
+     * Deletes the password reset requests that have expired. Intended for a
+     * scheduled task, not for every request.
+     *
+     * @return int the number of deleted requests
+     */
+    public function purgeExpiredPasswordResetRequests(): int
+    {
+        return (new PurgeExpiredPasswordResetRequests($this->passwordResetRequests, $this->clock))->execute();
     }
 }

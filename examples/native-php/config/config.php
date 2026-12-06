@@ -44,4 +44,5 @@ return new Config(
     mailDirectory: __DIR__ . '/../var/mail',
     appBaseUrl: $env('PHP_AUTH_APP_URL', 'http://127.0.0.1:8081'),
     emailVerificationTokenLifetimeSeconds: 86400,
+    pendingRegistrationRetentionSeconds: 604800,
 );
