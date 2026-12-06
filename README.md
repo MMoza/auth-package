@@ -6,9 +6,10 @@ Librería PHP de autenticación para aplicaciones que no quieren depender de un
 framework. Un core pequeño y sin dependencias de infraestructura, adaptadores
 separados y un cliente OpenID Connect con validación completa del ID Token.
 
-> **Estado.** El MVP de autenticación local y el cliente OIDC están completos y
-> probados contra MySQL 8.4 y Keycloak 26. No hay adaptadores de framework, y
-> el proyecto no está publicado en Packagist.
+> **Estado.** Versión 0.1.0 del MVP de autenticación local y cliente OIDC,
+> probada contra MySQL 8.4 y Keycloak 26. Los paquetes están preparados para
+> publicarse; no hay adaptadores de framework y todavía no están registrados en
+> Packagist.
 
 ## Qué incluye
 
@@ -150,15 +151,18 @@ Lo que debe hacer quien integra:
 - [Blueprint de arquitectura y MVP](docs/architecture/blueprint.md)
 - [Guía de integración](docs/getting-started/usage.md)
 - [Guía de desarrollo](docs/getting-started/development.md)
+- [Publicar una versión](docs/release.md)
+- [Registro de cambios](CHANGELOG.md)
 - [Aplicación de ejemplo](examples/native-php/README.md)
-- [ADRs](docs/adr/) — 24 decisiones registradas
+- [ADRs](docs/adr/) — 25 decisiones registradas
 - [Política de seguridad](SECURITY.md)
 
 ## Pendiente
 
+- Registrar los paquetes en Packagist: requiere hacer públicos los repositorios
+  divididos y completar el paso manual de [la guía de release](docs/release.md).
 - Adaptadores PSR-15, Laravel y Symfony: se crearán cuando haya una aplicación
   que los necesite.
-- Publicación en Packagist y proceso de release.
 
 ## Licencia
 

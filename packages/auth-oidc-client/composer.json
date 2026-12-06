@@ -10,6 +10,11 @@
         "openid-connect",
         "sso"
     ],
+    "homepage": "https://github.com/MMoza/auth-package",
+    "support": {
+        "issues": "https://github.com/MMoza/auth-package/issues",
+        "source": "https://github.com/MMoza/auth-package/tree/main/packages/auth-oidc-client"
+    },
     "require": {
         "php": "^8.4.1",
         "ext-json": "*",

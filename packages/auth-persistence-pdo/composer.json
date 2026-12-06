@@ -9,6 +9,11 @@
         "pdo",
         "persistence"
     ],
+    "homepage": "https://github.com/MMoza/auth-package",
+    "support": {
+        "issues": "https://github.com/MMoza/auth-package/issues",
+        "source": "https://github.com/MMoza/auth-package/tree/main/packages/auth-persistence-pdo"
+    },
     "require": {
         "php": "^8.4.1",
         "ext-pdo": "*",

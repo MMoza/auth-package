@@ -19,8 +19,9 @@ mencionará el aviso en las notas de la versión, sin detallar la explotación.
 ## Versiones
 
 El proyecto sigue versionado semántico por paquete. La rama `main` es la única
-que recibe correcciones de seguridad. No hay versiones estables publicadas
-todavía.
+que recibe correcciones de seguridad. La primera versión etiquetada es `0.1.0`;
+mientras la versión mayor sea `0`, una versión menor puede incluir cambios
+incompatibles.
 
 ## Qué se considera un problema de seguridad
 
@@ -38,4 +39,4 @@ librería. Si tienes dudas, pregunta antes de informar.
 
 La [guía de integración](docs/getting-started/usage.md) incluye una lista de
 comprobación: HTTPS, atributos de las cookies, CSRF, límite de intentos por IP,
-purga de sesiones y secreto del estado de OpenID Connect.
+purga de datos caducados y secreto del estado de OpenID Connect.

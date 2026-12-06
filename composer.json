@@ -56,6 +56,8 @@
         "analyse": "phpstan analyse",
         "test": "phpunit --testsuite unit",
         "test:integration": "phpunit --testsuite integration",
+        "test:install": "bash tests/release/install-from-packages.sh",
+        "check:release": "php tools/check-release.php",
         "ci": [
             "@validate:composer",
             "@lint",

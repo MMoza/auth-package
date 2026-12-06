@@ -2,6 +2,8 @@ parameters:
     level: max
     paths:
         - tests/Contract
+        - tests/release
+        - tools
         - packages/auth-core/src
         - packages/auth-core/tests
         - packages/auth-oidc-client/src
