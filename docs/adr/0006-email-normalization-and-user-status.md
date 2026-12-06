@@ -1,6 +1,6 @@
 # ADR 0006 — Identidad: normalización de email y estados de usuario
 
-- Estado: Aceptado
+- Estado: Aceptado; los estados de usuario se amplían en el ADR 0023
 - Fecha: 2026-12-04
 
 ## Contexto
@@ -24,17 +24,19 @@ son necesarias para implementar `Email`, `UserStatus` y `User`.
 ### Estados de usuario
 
 - `UserStatus` tiene dos valores: `active` y `disabled`.
-- El registro crea usuarios `active`. No hay verificación por email en el MVP.
+- El registro directo crea usuarios `active`. El ADR 0023 añade el estado
+  `pending-verification` y el flujo de activación por email.
 - Solo un usuario `active` puede autenticarse.
 - Deshabilitar un usuario no revoca sus sesiones por sí solo. La validación de
-  sesión comprobará el estado del usuario (Sprint 2) y la revocación explícita
-  de sesiones es responsabilidad de la aplicación.
+  sesión comprueba el estado del usuario y la revocación explícita de sesiones
+  es responsabilidad de la aplicación.
 
 ## Consecuencias
 
 - La normalización evita cuentas duplicadas por mayúsculas o espacios.
 - Los emails no ASCII se rechazan. Es una limitación conocida, no un descuido:
   se revisará cuando exista demanda real.
-- No hay flujo de activación ni de recuperación de contraseña en el MVP.
+- El flujo de activación y la recuperación de contraseña se añaden en los ADR
+  0023 y 0022, respectivamente.
 - Un cambio de email futuro necesitará un caso de uso propio y manejo explícito
   de la unicidad.

@@ -9,7 +9,9 @@ use GuzzleHttp\Psr7\HttpFactory;
 use PhpAuth\Core\Auth;
 use PhpAuth\Core\AuthRateLimiters;
 use PhpAuth\Core\Clock\SystemClock;
+use PhpAuth\Core\Domain\Identity\EmailVerificationPolicy;
 use PhpAuth\Core\Domain\Session\SessionExpirationPolicy;
+use PhpAuth\Example\NativePhp\Notification\FileEmailVerificationSender;
 use PhpAuth\Example\NativePhp\Notification\FilePasswordResetSender;
 use PhpAuth\Example\NativePhp\Security\CsrfGuard;
 use PhpAuth\Example\NativePhp\Security\CsrfToken;
@@ -39,6 +41,8 @@ final class Container
 
     public readonly FileRateLimiter $passwordResetLimiter;
 
+    public readonly FileRateLimiter $emailVerificationLimiter;
+
     public function __construct(public readonly Config $config)
     {
         $clock = new SystemClock();
@@ -61,6 +65,12 @@ final class Container
             $config->rateLimitWindowSeconds,
             $clock,
         );
+        $this->emailVerificationLimiter = new FileRateLimiter(
+            $config->rateLimitDirectory,
+            $config->emailVerificationAttemptsPerIp,
+            $config->rateLimitWindowSeconds,
+            $clock,
+        );
 
         $this->auth = PdoAuthFactory::create(
             pdo: PdoConnectionFactory::create($config->dsn, $config->dbUsername, $config->dbPassword),
@@ -72,10 +82,18 @@ final class Container
                 login: $this->loginLimiter,
                 register: $this->registerLimiter,
                 passwordReset: $this->passwordResetLimiter,
+                registration: $this->emailVerificationLimiter,
             ),
             passwordResetSender: new FilePasswordResetSender(
-                $config->passwordResetMailDirectory,
+                $config->mailDirectory,
                 $config->appBaseUrl,
+            ),
+            emailVerificationSender: new FileEmailVerificationSender(
+                $config->mailDirectory,
+                $config->appBaseUrl,
+            ),
+            emailVerificationPolicy: EmailVerificationPolicy::create(
+                $config->emailVerificationTokenLifetimeSeconds,
             ),
             clock: $clock,
         );

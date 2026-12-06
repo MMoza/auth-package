@@ -9,10 +9,10 @@ use PhpAuth\Core\Contracts\Security\RateLimiterInterface;
 /**
  * Rate limiters of the entry points, by purpose.
  *
- * Login, registration and password reset have different abuse profiles, so
- * each one can have its own limits. A limiter is consulted by the use case
- * with a key per purpose and per email; limits by IP are applied by the
- * application.
+ * Login, direct registration, password reset and registration with email
+ * verification have different abuse profiles, so each one can have its own
+ * limits. A limiter is consulted by the use case with a key per purpose and
+ * per email; limits by IP are applied by the application.
  */
 final readonly class AuthRateLimiters
 {
@@ -20,6 +20,7 @@ final readonly class AuthRateLimiters
         public ?RateLimiterInterface $login = null,
         public ?RateLimiterInterface $register = null,
         public ?RateLimiterInterface $passwordReset = null,
+        public ?RateLimiterInterface $registration = null,
     ) {
     }
 }

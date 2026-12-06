@@ -7,6 +7,7 @@ namespace PhpAuth\Core\Tests\Unit\Domain\Identity;
 use DateTimeImmutable;
 use DateTimeZone;
 use PhpAuth\Core\Domain\Identity\Email;
+use PhpAuth\Core\Domain\Identity\InvalidUserStatusTransitionException;
 use PhpAuth\Core\Domain\Identity\User;
 use PhpAuth\Core\Domain\Identity\UserId;
 use PhpAuth\Core\Domain\Identity\UserStatus;
@@ -38,6 +39,37 @@ final class UserTest extends TestCase
         self::assertTrue($user->canAuthenticate());
     }
 
+    public function testRegisterPendingCreatesAUserThatCannotAuthenticate(): void
+    {
+        $user = User::registerPending($this->userId(), $this->email(), $this->createdAt);
+
+        self::assertSame(UserStatus::PendingVerification, $user->status());
+        self::assertFalse($user->canAuthenticate());
+        self::assertTrue($user->status()->isPendingVerification());
+    }
+
+    public function testVerifyEmailActivatesAPendingUser(): void
+    {
+        $user = User::registerPending($this->userId(), $this->email(), $this->createdAt);
+        $verifiedAt = $this->createdAt->modify('+1 hour');
+
+        $user->verifyEmail($verifiedAt);
+
+        self::assertSame(UserStatus::Active, $user->status());
+        self::assertTrue($user->canAuthenticate());
+        self::assertEquals($verifiedAt, $user->updatedAt());
+        self::assertEquals($this->createdAt, $user->createdAt());
+    }
+
+    public function testVerifyEmailRejectsAUserThatIsNotPending(): void
+    {
+        $user = User::register($this->userId(), $this->email(), $this->createdAt);
+
+        $this->expectException(InvalidUserStatusTransitionException::class);
+
+        $user->verifyEmail($this->createdAt->modify('+1 hour'));
+    }
+
     public function testDisablePreventsAuthentication(): void
     {
         $user = User::register($this->userId(), $this->email(), $this->createdAt);
@@ -60,6 +92,15 @@ final class UserTest extends TestCase
 
         self::assertSame(UserStatus::Active, $user->status());
         self::assertTrue($user->canAuthenticate());
+    }
+
+    public function testEnableRejectsAUserThatIsNotDisabled(): void
+    {
+        $user = User::registerPending($this->userId(), $this->email(), $this->createdAt);
+
+        $this->expectException(InvalidUserStatusTransitionException::class);
+
+        $user->enable($this->createdAt->modify('+1 hour'));
     }
 
     public function testStatusChangeRejectsInstantEarlierThanCreation(): void

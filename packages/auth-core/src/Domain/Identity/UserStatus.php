@@ -9,11 +9,17 @@ namespace PhpAuth\Core\Domain\Identity;
  */
 enum UserStatus: string
 {
+    case PendingVerification = 'pending-verification';
     case Active = 'active';
     case Disabled = 'disabled';
 
     public function canAuthenticate(): bool
     {
         return $this === self::Active;
+    }
+
+    public function isPendingVerification(): bool
+    {
+        return $this === self::PendingVerification;
     }
 }

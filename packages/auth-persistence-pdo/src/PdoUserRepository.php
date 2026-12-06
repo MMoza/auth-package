@@ -59,6 +59,19 @@ final class PdoUserRepository implements UserRepositoryInterface
         }
     }
 
+    public function update(User $user): void
+    {
+        $statement = $this->pdo->prepare(
+            'UPDATE users SET status = :status, updated_at = :updated_at WHERE id = :id',
+        );
+        $row = UserMapper::toRow($user);
+        $statement->execute([
+            'id' => $row['id'],
+            'status' => $row['status'],
+            'updated_at' => $row['updated_at'],
+        ]);
+    }
+
     private function fetchUser(PDOStatement $statement): ?User
     {
         $row = $statement->fetch(PDO::FETCH_ASSOC);

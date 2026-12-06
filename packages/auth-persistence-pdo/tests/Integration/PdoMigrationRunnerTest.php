@@ -38,10 +38,10 @@ final class PdoMigrationRunnerTest extends TestCase
 
         $statement = self::$pdo->query(
             'SHOW TABLES WHERE Tables_in_php_auth_test IN'
-            . " ('users', 'credentials', 'sessions', 'external_identities')",
+            . " ('users', 'credentials', 'sessions', 'external_identities', 'email_verification_requests')",
         );
         self::assertNotFalse($statement);
-        self::assertCount(4, $statement->fetchAll(PDO::FETCH_COLUMN));
+        self::assertCount(5, $statement->fetchAll(PDO::FETCH_COLUMN));
     }
 
     public function testDoesNotApplyMigrationsTwice(): void

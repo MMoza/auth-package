@@ -12,7 +12,9 @@ separados y un cliente OpenID Connect con validación completa del ID Token.
 
 ## Qué incluye
 
-- Registro con email único y contraseña con hash Argon2id.
+- Registro directo o con verificación de email en dos pasos: la cuenta no se
+  activa hasta elegir la contraseña desde el enlace.
+- Email único y contraseña con hash Argon2id.
 - Login, sesiones con token opaco, validación, logout y revocación.
 - Cambio de contraseña con revocación de todas las sesiones, y recuperación de
   contraseña con token de un solo uso.
@@ -28,9 +30,8 @@ separados y un cliente OpenID Connect con validación completa del ID Token.
 
 - No toca cookies ni cabeceras: el transporte del token y la protección CSRF
   los decide la aplicación, con una guía y un ejemplo.
-- No envía correos: el restablecimiento de contraseña entrega el token a un
+- No envía correos: la verificación y el restablecimiento entregan el token a un
   remitente que implementa la aplicación.
-- No verifica el email en el registro.
 - No tiene roles, permisos, MFA, passkeys, SAML ni LDAP.
 - No es un proveedor de identidad.
 
@@ -64,9 +65,19 @@ $session = $auth->validateSession($token);   // null si no es válida
 $auth->logout($token);
 ```
 
+Para exigir la verificación del email, configura un remitente y usa el alta en
+dos pasos:
+
+```php
+$auth = PdoAuthFactory::create($pdo, emailVerificationSender: new MiRemitente());
+
+$auth->startRegistration('user@example.com');                  // envía el enlace
+$auth->completeRegistration($token, 'correct horse battery staple');
+```
+
 La [guía de integración](docs/getting-started/usage.md) explica el resto:
-transporte del token, CSRF, OpenID Connect, límite de intentos, purga de
-sesiones y las excepciones que conviene capturar.
+transporte del token, CSRF, verificación de email, OpenID Connect, límite de
+intentos, purga de sesiones y las excepciones que conviene capturar.
 
 ## Requisitos
 
@@ -116,9 +127,10 @@ Lo que hace la librería:
 
 - Contraseñas con `password_hash()` en Argon2id y actualización automática de
   hashes obsoletos.
-- Tokens de sesión de 256 bits generados con `random_bytes()`, de los que solo
-  se almacena el hash SHA-256.
-- Mismos errores y tiempos para email inexistente y contraseña incorrecta.
+- Tokens de sesión, de verificación y de restablecimiento de 256 bits generados
+  con `random_bytes()`, de los que solo se almacena el hash SHA-256.
+- Mismos errores y tiempos para email inexistente y contraseña incorrecta, y la
+  misma respuesta al pedir un registro o un restablecimiento.
 - ID Tokens rechazados si la firma, el emisor, la audiencia, el `nonce`, los
   tiempos o el `at_hash` no son válidos.
 
@@ -137,13 +149,13 @@ Lo que debe hacer quien integra:
 - [Guía de integración](docs/getting-started/usage.md)
 - [Guía de desarrollo](docs/getting-started/development.md)
 - [Aplicación de ejemplo](examples/native-php/README.md)
-- [ADRs](docs/adr/) — 22 decisiones registradas
+- [ADRs](docs/adr/) — 23 decisiones registradas
 - [Política de seguridad](SECURITY.md)
 
 ## Pendiente
 
-- Verificación de email en el registro: se apoya en el mismo remitente que la
-  recuperación de contraseña, y es la pieza que falta para cerrar el alta.
+- Purga de cuentas pendientes de verificación: el enlace caduca, pero la cuenta
+  pendiente permanece. Necesita una tarea programada cuando haya un consumidor.
 - Adaptadores PSR-15, Laravel y Symfony: se crearán cuando haya una aplicación
   que los necesite.
 - Publicación en Packagist y proceso de release.

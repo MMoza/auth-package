@@ -21,9 +21,16 @@ final class UserStatusTest extends TestCase
         self::assertFalse(UserStatus::Disabled->canAuthenticate());
     }
 
+    public function testUserPendingVerificationCannotAuthenticate(): void
+    {
+        self::assertFalse(UserStatus::PendingVerification->canAuthenticate());
+        self::assertTrue(UserStatus::PendingVerification->isPendingVerification());
+    }
+
     public function testPersistedValues(): void
     {
         self::assertSame('active', UserStatus::Active->value);
         self::assertSame('disabled', UserStatus::Disabled->value);
+        self::assertSame('pending-verification', UserStatus::PendingVerification->value);
     }
 }

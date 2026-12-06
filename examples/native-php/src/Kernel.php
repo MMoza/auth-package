@@ -78,6 +78,8 @@ final readonly class Kernel
             'POST /login' => $auth->login($request),
             'GET /register' => $auth->showRegister($request),
             'POST /register' => $auth->register($request),
+            'GET /register/complete' => $auth->showCompleteRegistration($request),
+            'POST /register/complete' => $auth->completeRegistration($request),
             'POST /logout' => $auth->logout($request),
             'GET /password-reset' => $passwordReset->showRequest($request),
             'POST /password-reset' => $passwordReset->request($request),

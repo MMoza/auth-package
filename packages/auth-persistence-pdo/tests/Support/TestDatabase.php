@@ -22,6 +22,7 @@ final class TestDatabase
         'credentials',
         'external_identities',
         'password_reset_requests',
+        'email_verification_requests',
         'users',
     ];
 
@@ -30,6 +31,7 @@ final class TestDatabase
         'credentials',
         'external_identities',
         'password_reset_requests',
+        'email_verification_requests',
         'users',
         'php_auth_migrations',
     ];

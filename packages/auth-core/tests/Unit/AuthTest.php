@@ -6,28 +6,35 @@ namespace PhpAuth\Core\Tests\Unit;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use PhpAuth\Core\Application\Exception\EmailVerificationUnavailableException;
 use PhpAuth\Core\Application\Exception\InvalidCredentialsException;
 use PhpAuth\Core\Application\Exception\PasswordResetUnavailableException;
+use PhpAuth\Core\Application\Exception\RegistrationRequiresVerificationException;
 use PhpAuth\Core\Auth;
 use PhpAuth\Core\Domain\Credentials\PasswordResetPolicy;
 use PhpAuth\Core\Domain\Identity\Email;
+use PhpAuth\Core\Domain\Identity\EmailVerificationPolicy;
 use PhpAuth\Core\Domain\Identity\ExternalIdentity;
 use PhpAuth\Core\Domain\Identity\ExternalSubject;
 use PhpAuth\Core\Domain\Identity\ProviderId;
 use PhpAuth\Core\Domain\Identity\User;
 use PhpAuth\Core\Domain\Identity\UserId;
+use PhpAuth\Core\Domain\Identity\UserStatus;
 use PhpAuth\Core\Domain\Session\SessionExpirationPolicy;
+use PhpAuth\Core\EmailVerification;
 use PhpAuth\Core\Security\RandomSessionTokenGenerator;
 use PhpAuth\Core\Security\UuidV7Generator;
 use PhpAuth\Core\Tests\Support\FakePasswordHasher;
 use PhpAuth\Core\Tests\Support\FrozenClock;
 use PhpAuth\Core\Tests\Support\InMemoryCredentialRepository;
+use PhpAuth\Core\Tests\Support\InMemoryEmailVerificationRequestRepository;
 use PhpAuth\Core\Tests\Support\InMemoryExternalIdentityRepository;
 use PhpAuth\Core\Tests\Support\InMemoryPasswordResetRequestRepository;
 use PhpAuth\Core\Tests\Support\InMemorySessionRepository;
 use PhpAuth\Core\Tests\Support\InMemoryTransactionManager;
 use PhpAuth\Core\Tests\Support\InMemoryUserRepository;
 use PhpAuth\Core\Tests\Support\OperationLog;
+use PhpAuth\Core\Tests\Support\RecordingEmailVerificationSender;
 use PhpAuth\Core\Tests\Support\RecordingPasswordResetSender;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -216,5 +223,74 @@ final class AuthTest extends TestCase
         $this->expectException(PasswordResetUnavailableException::class);
 
         $auth->requestPasswordReset('user@example.com');
+    }
+
+    public function testStartsAndCompletesAVerifiedRegistration(): void
+    {
+        $sender = new RecordingEmailVerificationSender();
+        $auth = $this->authWithVerification($sender);
+
+        $auth->startRegistration('User@Example.com');
+
+        $pending = $auth->users->findByEmail(Email::fromString('user@example.com'));
+        self::assertNotNull($pending);
+        self::assertSame(UserStatus::PendingVerification, $pending->status());
+
+        $auth->completeRegistration($sender->lastToken(), self::PASSWORD);
+
+        $user = $auth->users->findByEmail(Email::fromString('user@example.com'));
+        self::assertNotNull($user);
+        self::assertSame(UserStatus::Active, $user->status());
+        self::assertTrue($auth->hasLocalPassword($user->id()->toString()));
+
+        $loggedIn = $auth->login('user@example.com', self::PASSWORD);
+
+        self::assertTrue($loggedIn->userId->equals($user->id()));
+    }
+
+    public function testRegisterRequiresVerificationWhenConfigured(): void
+    {
+        $auth = $this->authWithVerification(new RecordingEmailVerificationSender());
+
+        $this->expectException(RegistrationRequiresVerificationException::class);
+
+        $auth->register('user@example.com', self::PASSWORD);
+    }
+
+    public function testStartRegistrationWithoutConfigurationThrows(): void
+    {
+        $this->expectException(EmailVerificationUnavailableException::class);
+
+        $this->auth->startRegistration('user@example.com');
+    }
+
+    public function testCompleteRegistrationWithoutConfigurationThrows(): void
+    {
+        $this->expectException(EmailVerificationUnavailableException::class);
+
+        $this->auth->completeRegistration(str_repeat('A', 43), self::PASSWORD);
+    }
+
+    private function authWithVerification(RecordingEmailVerificationSender $sender): Auth
+    {
+        return new Auth(
+            users: $this->users,
+            credentials: $this->credentials,
+            sessions: $this->sessions,
+            externalIdentities: $this->externalIdentities,
+            passwordResetRequests: new InMemoryPasswordResetRequestRepository(),
+            transactions: new InMemoryTransactionManager(new OperationLog()),
+            clock: $this->clock,
+            passwordHasher: new FakePasswordHasher(new OperationLog()),
+            idGenerator: new UuidV7Generator($this->clock),
+            tokenGenerator: new RandomSessionTokenGenerator(),
+            sessionPolicy: SessionExpirationPolicy::create(3600, 1800),
+            passwordResetPolicy: PasswordResetPolicy::default(),
+            emailVerification: new EmailVerification(
+                new InMemoryEmailVerificationRequestRepository(),
+                $sender,
+                EmailVerificationPolicy::default(),
+            ),
+        );
     }
 }

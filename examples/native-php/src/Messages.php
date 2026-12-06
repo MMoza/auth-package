@@ -14,7 +14,8 @@ final class Messages
     public const string CANNOT_AUTHENTICATE = 'Esta cuenta no puede iniciar sesión en este momento.';
     public const string TOO_MANY_ATTEMPTS = 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.';
     public const string INVALID_EMAIL = 'El email no es válido.';
-    public const string REGISTRATION_FAILED = 'No se ha podido completar el registro. Si ya tienes cuenta, inicia sesión.';
+    public const string VERIFICATION_SENT = 'Si el email es válido, te hemos enviado un enlace para crear la cuenta.';
+    public const string INVALID_VERIFICATION_TOKEN = 'El enlace no es válido, ha caducado o ya se ha usado. Pide uno nuevo.';
     public const string WEAK_PASSWORD = 'La contraseña debe tener al menos 8 caracteres.';
     public const string WRONG_CURRENT_PASSWORD = 'La contraseña actual no es correcta.';
     public const string UNEXPECTED_ERROR = 'Se ha producido un error inesperado.';

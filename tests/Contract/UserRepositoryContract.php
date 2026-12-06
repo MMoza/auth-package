@@ -72,6 +72,22 @@ trait UserRepositoryContract
         self::assertEquals($user->updatedAt(), $found->updatedAt());
     }
 
+    public function testUpdatesTheStatusOfAStoredUser(): void
+    {
+        $repository = $this->userRepositoryOnEmptyStorage();
+        $user = self::user();
+        $repository->add($user);
+
+        $user->disable($user->createdAt()->modify('+1 hour'));
+        $repository->update($user);
+
+        $found = $repository->findById($user->id());
+
+        self::assertNotNull($found);
+        self::assertSame(UserStatus::Disabled, $found->status());
+        self::assertEquals($user->updatedAt(), $found->updatedAt());
+    }
+
     public function testReturnsNullForAnUnknownEmail(): void
     {
         $repository = $this->userRepositoryOnEmptyStorage();

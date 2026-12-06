@@ -9,6 +9,7 @@ use PhpAuth\Core\Domain\Identity\DuplicateEmailException;
 use PhpAuth\Core\Domain\Identity\Email;
 use PhpAuth\Core\Domain\Identity\User;
 use PhpAuth\Core\Domain\Identity\UserId;
+use RuntimeException;
 use Throwable;
 
 final class InMemoryUserRepository implements UserRepositoryInterface
@@ -60,6 +61,19 @@ final class InMemoryUserRepository implements UserRepositoryInterface
         }
 
         $this->users[$user->id()->toString()] = $user;
+    }
+
+    public function update(User $user): void
+    {
+        $this->log->record('users.update');
+
+        $key = $user->id()->toString();
+
+        if (!isset($this->users[$key])) {
+            throw new RuntimeException('The user does not exist.');
+        }
+
+        $this->users[$key] = $user;
     }
 
     /**

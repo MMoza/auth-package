@@ -38,7 +38,10 @@ return new Config(
         ),
     ],
     passwordResetAttemptsPerIp: 5,
-    // Development only: the reset message is written here instead of being sent.
-    passwordResetMailDirectory: __DIR__ . '/../var/mail',
+    emailVerificationAttemptsPerIp: 5,
+    // Development only: the registration and reset messages are written here
+    // instead of being sent.
+    mailDirectory: __DIR__ . '/../var/mail',
     appBaseUrl: $env('PHP_AUTH_APP_URL', 'http://127.0.0.1:8081'),
+    emailVerificationTokenLifetimeSeconds: 86400,
 );

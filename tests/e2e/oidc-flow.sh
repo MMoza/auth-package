@@ -229,6 +229,74 @@ check "an unknown email gets the same answer" "/login?reset-requested=1" "$(loca
 after="$(ls "$MAIL_DIR"/*.txt 2>/dev/null | wc -l | tr -d ' ')"
 check "an unknown email gets no message" "$before" "$after"
 
+printf '== 9. Registration with email verification ==\n'
+VERIFY_EMAIL="${VERIFY_EMAIL:-verified@example.com}"
+VERIFY_PASSWORD="${VERIFY_PASSWORD:-a fourth correct horse battery}"
+rm -rf "$MAIL_DIR"
+jar8="$workdir/jar8.txt"
+curl -sS -c "$jar8" -o "$workdir/register.html" "$APP_URL/register"
+status="$(curl -sS -b "$jar8" -c "$jar8" -D "$workdir/register-post.txt" -o /dev/null -w '%{http_code}' \
+    --data-urlencode "_csrf=$(csrf_token "$workdir/register.html")" \
+    --data-urlencode "email=$VERIFY_EMAIL" \
+    "$APP_URL/register")"
+check "the registration request is accepted" "303" "$status"
+check "the registration request returns to the login" "/login?verification-sent=1" "$(location_of "$workdir/register-post.txt")"
+
+mail="$(ls -t "$MAIL_DIR"/email-verification-*.txt 2>/dev/null | head -1)"
+verify_token="$(grep -o 'token=[A-Za-z0-9_-]*' "$mail" 2>/dev/null | head -1 | cut -d= -f2)"
+if [ -n "$verify_token" ]; then
+    check "a verification message with a token is delivered" "yes" "yes"
+else
+    check "a verification message with a token is delivered" "yes" "no"
+fi
+
+jar9="$workdir/jar9.txt"
+curl -sS -c "$jar9" -o "$workdir/login-pending.html" "$APP_URL/login"
+status="$(curl -sS -b "$jar9" -c "$jar9" -o /dev/null -w '%{http_code}' \
+    --data-urlencode "_csrf=$(csrf_token "$workdir/login-pending.html")" \
+    --data-urlencode "email=$VERIFY_EMAIL" \
+    --data-urlencode "password=$VERIFY_PASSWORD" \
+    "$APP_URL/login")"
+check "a pending account cannot log in" "200" "$status"
+
+status="$(curl -sS -b "$jar8" -c "$jar8" -o "$workdir/activate.html" -w '%{http_code}' \
+    "$APP_URL/register/complete?token=$verify_token")"
+check "the activation form is reachable" "200" "$status"
+
+status="$(curl -sS -b "$jar8" -c "$jar8" -D "$workdir/activate-post.txt" -o /dev/null -w '%{http_code}' \
+    --data-urlencode "_csrf=$(csrf_token "$workdir/activate.html")" \
+    --data-urlencode "token=$verify_token" \
+    --data-urlencode "password=$VERIFY_PASSWORD" \
+    "$APP_URL/register/complete")"
+check "the account is activated" "303" "$status"
+check "the activation returns to the login" "/login?registration-complete=1" "$(location_of "$workdir/activate-post.txt")"
+
+status="$(curl -sS -b "$jar8" -c "$jar8" -o /dev/null -w '%{http_code}' \
+    --data-urlencode "_csrf=$(csrf_token "$workdir/activate.html")" \
+    --data-urlencode "token=$verify_token" \
+    --data-urlencode "password=$VERIFY_PASSWORD" \
+    "$APP_URL/register/complete")"
+check "the verification token cannot be used twice" "200" "$status"
+
+jar10="$workdir/jar10.txt"
+curl -sS -c "$jar10" -o "$workdir/login-verified.html" "$APP_URL/login"
+status="$(curl -sS -b "$jar10" -c "$jar10" -o /dev/null -w '%{http_code}' \
+    --data-urlencode "_csrf=$(csrf_token "$workdir/login-verified.html")" \
+    --data-urlencode "email=$VERIFY_EMAIL" \
+    --data-urlencode "password=$VERIFY_PASSWORD" \
+    "$APP_URL/login")"
+check "the verified account can log in" "303" "$status"
+
+before="$(ls "$MAIL_DIR"/email-verification-*.txt 2>/dev/null | wc -l | tr -d ' ')"
+curl -sS -b "$jar8" -c "$jar8" -o "$workdir/register2.html" "$APP_URL/register"
+status="$(curl -sS -b "$jar8" -c "$jar8" -D "$workdir/register2-post.txt" -o /dev/null -w '%{http_code}' \
+    --data-urlencode "_csrf=$(csrf_token "$workdir/register2.html")" \
+    --data-urlencode "email=demo@example.com" \
+    "$APP_URL/register")"
+check "an existing email gets the same answer" "/login?verification-sent=1" "$(location_of "$workdir/register2-post.txt")"
+after="$(ls "$MAIL_DIR"/email-verification-*.txt 2>/dev/null | wc -l | tr -d ' ')"
+check "an existing email gets no verification message" "$before" "$after"
+
 if [ "$failures" -ne 0 ]; then
     printf '%d check(s) failed\n' "$failures" >&2
 

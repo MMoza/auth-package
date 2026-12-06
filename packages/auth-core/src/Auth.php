@@ -6,7 +6,10 @@ namespace PhpAuth\Core;
 
 use PhpAuth\Core\Application\ChangePassword\ChangePassword;
 use PhpAuth\Core\Application\ChangePassword\ChangePasswordRequest;
+use PhpAuth\Core\Application\CompleteRegistration\CompleteRegistration;
+use PhpAuth\Core\Application\Exception\EmailVerificationUnavailableException;
 use PhpAuth\Core\Application\Exception\PasswordResetUnavailableException;
+use PhpAuth\Core\Application\Exception\RegistrationRequiresVerificationException;
 use PhpAuth\Core\Application\HasLocalPassword\HasLocalPassword;
 use PhpAuth\Core\Application\Login\LoginUser;
 use PhpAuth\Core\Application\Login\LoginUserRequest;
@@ -23,6 +26,7 @@ use PhpAuth\Core\Application\RevokeAllSessions\RevokeAllSessions;
 use PhpAuth\Core\Application\RevokeAllSessions\RevokeAllSessionsRequest;
 use PhpAuth\Core\Application\RevokeSession\RevokeSession;
 use PhpAuth\Core\Application\RevokeSession\RevokeSessionRequest;
+use PhpAuth\Core\Application\StartRegistration\StartRegistration;
 use PhpAuth\Core\Application\ValidateSession\ValidateSession;
 use PhpAuth\Core\Application\ValidateSession\ValidateSessionRequest;
 use PhpAuth\Core\Application\ValidateSession\ValidateSessionResult;
@@ -66,11 +70,24 @@ final readonly class Auth
         public PasswordResetPolicy $passwordResetPolicy,
         public AuthRateLimiters $rateLimiters = new AuthRateLimiters(),
         public ?PasswordResetSenderInterface $passwordResetSender = null,
+        public ?EmailVerification $emailVerification = null,
     ) {
     }
 
+    /**
+     * Registers a local user directly, with an email address and a password.
+     *
+     * @throws RegistrationRequiresVerificationException when the instance is
+     *                                                   configured for registration with email verification
+     */
     public function register(string $email, string $password): RegisterUserResult
     {
+        if ($this->emailVerification !== null) {
+            throw new RegistrationRequiresVerificationException(
+                'Registration requires email verification: use startRegistration() and completeRegistration().',
+            );
+        }
+
         return (new RegisterUser(
             $this->users,
             $this->credentials,
@@ -168,6 +185,54 @@ final readonly class Auth
             $this->clock,
             $this->transactions,
         ))->execute($token, $newPassword);
+    }
+
+    /**
+     * Starts a registration: it creates a pending account and delivers a link
+     * where the person chooses a password. The outcome is the same whether the
+     * address is unknown, pending verification or already registered.
+     *
+     * @throws EmailVerificationUnavailableException when the instance has no
+     *                                               email verification configured
+     */
+    public function startRegistration(string $email): void
+    {
+        if ($this->emailVerification === null) {
+            throw new EmailVerificationUnavailableException('Email verification is not configured.');
+        }
+
+        (new StartRegistration(
+            $this->users,
+            $this->emailVerification,
+            $this->idGenerator,
+            $this->clock,
+            $this->transactions,
+            $this->rateLimiters->registration,
+        ))->execute($email);
+    }
+
+    /**
+     * Completes a registration: it verifies the email address, sets the
+     * password and activates the account. The token is single use.
+     *
+     * @throws EmailVerificationUnavailableException when the instance has no
+     *                                               email verification configured
+     */
+    public function completeRegistration(string $token, string $password): void
+    {
+        if ($this->emailVerification === null) {
+            throw new EmailVerificationUnavailableException('Email verification is not configured.');
+        }
+
+        (new CompleteRegistration(
+            $this->users,
+            $this->credentials,
+            $this->emailVerification,
+            $this->passwordHasher,
+            $this->idGenerator,
+            $this->clock,
+            $this->transactions,
+        ))->execute($token, $password);
     }
 
     public function hasLocalPassword(string $userId): bool

@@ -11,7 +11,7 @@ use PhpAuth\Core\Domain\Shared\InvalidTimestampException;
  * Local identity of a person.
  *
  * The identifier and the email are immutable. Status changes happen only
- * through disable() and enable().
+ * through verifyEmail(), disable() and enable().
  */
 final class User
 {
@@ -30,6 +30,15 @@ final class User
     public static function register(UserId $id, Email $email, DateTimeImmutable $now): self
     {
         return new self($id, $email, UserStatus::Active, $now, $now);
+    }
+
+    /**
+     * Registers a user whose email address still has to be verified. The user
+     * cannot authenticate until verifyEmail() is called (ADR 0023).
+     */
+    public static function registerPending(UserId $id, Email $email, DateTimeImmutable $now): self
+    {
+        return new self($id, $email, UserStatus::PendingVerification, $now, $now);
     }
 
     /**
@@ -75,6 +84,15 @@ final class User
         return $this->status->canAuthenticate();
     }
 
+    public function verifyEmail(DateTimeImmutable $now): void
+    {
+        if ($this->status !== UserStatus::PendingVerification) {
+            throw new InvalidUserStatusTransitionException('Only a user pending verification can be verified.');
+        }
+
+        $this->changeStatus(UserStatus::Active, $now);
+    }
+
     public function disable(DateTimeImmutable $now): void
     {
         $this->changeStatus(UserStatus::Disabled, $now);
@@ -82,6 +100,10 @@ final class User
 
     public function enable(DateTimeImmutable $now): void
     {
+        if ($this->status !== UserStatus::Disabled) {
+            throw new InvalidUserStatusTransitionException('Only a disabled user can be enabled.');
+        }
+
         $this->changeStatus(UserStatus::Active, $now);
     }
 

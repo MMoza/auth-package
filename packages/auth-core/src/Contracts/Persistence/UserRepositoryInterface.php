@@ -19,4 +19,9 @@ interface UserRepositoryInterface
      * @throws DuplicateEmailException when the email address is already stored
      */
     public function add(User $user): void;
+
+    /**
+     * Persists the status of an existing user.
+     */
+    public function update(User $user): void;
 }

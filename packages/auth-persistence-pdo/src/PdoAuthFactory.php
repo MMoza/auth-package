@@ -9,9 +9,12 @@ use PhpAuth\Core\Auth;
 use PhpAuth\Core\AuthRateLimiters;
 use PhpAuth\Core\Clock\SystemClock;
 use PhpAuth\Core\Contracts\Clock\ClockInterface;
+use PhpAuth\Core\Contracts\Notification\EmailVerificationSenderInterface;
 use PhpAuth\Core\Contracts\Notification\PasswordResetSenderInterface;
 use PhpAuth\Core\Domain\Credentials\PasswordResetPolicy;
+use PhpAuth\Core\Domain\Identity\EmailVerificationPolicy;
 use PhpAuth\Core\Domain\Session\SessionExpirationPolicy;
+use PhpAuth\Core\EmailVerification;
 use PhpAuth\Core\Security\NativePasswordHasher;
 use PhpAuth\Core\Security\RandomSessionTokenGenerator;
 use PhpAuth\Core\Security\UuidV7Generator;
@@ -28,6 +31,8 @@ final class PdoAuthFactory
         ?PasswordResetPolicy $passwordResetPolicy = null,
         ?AuthRateLimiters $rateLimiters = null,
         ?PasswordResetSenderInterface $passwordResetSender = null,
+        ?EmailVerificationSenderInterface $emailVerificationSender = null,
+        ?EmailVerificationPolicy $emailVerificationPolicy = null,
         ?ClockInterface $clock = null,
     ): Auth {
         $clock ??= new SystemClock();
@@ -47,6 +52,13 @@ final class PdoAuthFactory
             passwordResetPolicy: $passwordResetPolicy ?? PasswordResetPolicy::default(),
             rateLimiters: $rateLimiters ?? new AuthRateLimiters(),
             passwordResetSender: $passwordResetSender,
+            emailVerification: $emailVerificationSender === null
+                ? null
+                : new EmailVerification(
+                    requests: new PdoEmailVerificationRequestRepository($pdo),
+                    sender: $emailVerificationSender,
+                    policy: $emailVerificationPolicy ?? EmailVerificationPolicy::default(),
+                ),
         );
     }
 }

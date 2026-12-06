@@ -117,7 +117,8 @@ El workflow `.github/workflows/ci.yml` tiene tres jobs:
 
 El job `oidc` levanta Keycloak con el realm de `docker/keycloak/realm.json`,
 arranca la aplicación de ejemplo y ejecuta `tests/e2e/oidc-flow.sh`, que recorre
-con `curl` el login federado, el establecimiento de contraseña, la
-vinculación, la desvinculación y la recuperación de contraseña. El mismo script
+con `curl` el login federado, el establecimiento de contraseña, la vinculación,
+la desvinculación, la recuperación de contraseña y el registro con verificación
+de email. El mismo script
 se puede ejecutar en local con la aplicación y Keycloak en marcha y la base
 `php_auth_example` vacía.

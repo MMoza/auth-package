@@ -8,8 +8,8 @@ use PhpAuth\Core\Application\Exception\InvalidCredentialsException;
 use PhpAuth\Core\Application\Exception\TooManyAttemptsException;
 use PhpAuth\Core\Application\Exception\UserCannotAuthenticateException;
 use PhpAuth\Core\Domain\Credentials\InvalidPasswordException;
-use PhpAuth\Core\Domain\Identity\DuplicateEmailException;
 use PhpAuth\Core\Domain\Identity\InvalidEmailException;
+use PhpAuth\Core\Domain\Identity\InvalidEmailVerificationTokenException;
 use PhpAuth\Example\NativePhp\Container;
 use PhpAuth\Example\NativePhp\Http\Cookie;
 use PhpAuth\Example\NativePhp\Http\Request;
@@ -77,22 +77,42 @@ final readonly class AuthController
         }
 
         $email = $request->post('email') ?? '';
-        $password = $request->post('password') ?? '';
 
         try {
-            $this->container->registerLimiter->consume('ip:register:' . $request->clientIp());
-            $this->container->auth->register($email, $password);
+            $this->container->emailVerificationLimiter->consume('ip:register:' . $request->clientIp());
+            $this->container->auth->startRegistration($email);
         } catch (TooManyAttemptsException) {
             return $this->registerForm($request, $email, Messages::TOO_MANY_ATTEMPTS, 429);
-        } catch (DuplicateEmailException) {
-            return $this->registerForm($request, $email, Messages::REGISTRATION_FAILED);
         } catch (InvalidEmailException) {
             return $this->registerForm($request, $email, Messages::INVALID_EMAIL);
-        } catch (InvalidPasswordException) {
-            return $this->registerForm($request, $email, Messages::WEAK_PASSWORD);
         }
 
-        return Response::redirect('/login?registered=1');
+        // The same answer whether the address is new, pending or already registered.
+        return Response::redirect('/login?verification-sent=1');
+    }
+
+    public function showCompleteRegistration(Request $request): Response
+    {
+        return $this->completeRegistrationForm($request, $request->query('token') ?? '', null);
+    }
+
+    public function completeRegistration(Request $request): Response
+    {
+        if (!$this->container->csrfGuard->isValid($request)) {
+            return $this->pages->invalidCsrf();
+        }
+
+        $token = $request->post('token') ?? '';
+
+        try {
+            $this->container->auth->completeRegistration($token, $request->post('password') ?? '');
+        } catch (InvalidEmailVerificationTokenException) {
+            return $this->completeRegistrationForm($request, '', Messages::INVALID_VERIFICATION_TOKEN);
+        } catch (InvalidPasswordException) {
+            return $this->completeRegistrationForm($request, $token, Messages::WEAK_PASSWORD);
+        }
+
+        return Response::redirect('/login?registration-complete=1');
     }
 
     public function logout(Request $request): Response
@@ -129,6 +149,15 @@ final readonly class AuthController
         ], $status);
     }
 
+    private function completeRegistrationForm(Request $request, string $token, ?string $error): Response
+    {
+        return $this->pages->render($request, 'register-complete', [
+            'title' => 'Activa tu cuenta',
+            'token' => $token,
+            'error' => $error,
+        ]);
+    }
+
     /**
      * @return list<string>
      */
@@ -142,7 +171,11 @@ final readonly class AuthController
 
     private function notice(Request $request): ?string
     {
-        if ($request->query('registered') !== null) {
+        if ($request->query('verification-sent') !== null) {
+            return Messages::VERIFICATION_SENT;
+        }
+
+        if ($request->query('registration-complete') !== null) {
             return Messages::ACCOUNT_CREATED;
         }
 

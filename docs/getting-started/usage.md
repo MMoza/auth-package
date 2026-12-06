@@ -6,12 +6,12 @@ Cómo conectar `php-auth` a una aplicación PHP. Las decisiones de diseño está
 
 ## Qué hace y qué no
 
-- **Hace**: registro, login con contraseña, sesiones con token opaco, logout,
-  revocación, cambio de contraseña, cliente OpenID Connect con PKCE,
-  vinculación de identidades y establecimiento de contraseña en cuentas
-  federadas.
-- **No hace**: no toca cookies ni cabeceras, no envía correos, no verifica
-  emails, no recupera contraseñas, no tiene roles ni permisos, no trae UI.
+- **Hace**: registro con verificación de email opcional, login con contraseña,
+  sesiones con token opaco, logout, revocación, cambio y recuperación de
+  contraseña, cliente OpenID Connect con PKCE, vinculación de identidades y
+  establecimiento de contraseña en cuentas federadas.
+- **No hace**: no toca cookies ni cabeceras, no envía correos, no tiene roles ni
+  permisos, no trae UI.
 
 ## Instalación
 
@@ -99,13 +99,54 @@ protección CSRF. El ejemplo usa el patrón de doble envío con una segunda cook
 
 ## Registro y cambio de contraseña
 
+Sin verificación de email, `register()` crea la cuenta directamente:
+
 ```php
 $registered = $auth->register($email, $password);   // RegisterUserResult
 $auth->changePassword($userId, $currentPassword, $newPassword);
 ```
 
 El registro exige una contraseña de al menos 8 caracteres y como máximo 4096
-bytes. El cambio de contraseña revoca todas las sesiones del usuario.
+bytes. El cambio de contraseña revoca todas las sesiones del usuario. Si la
+instancia tiene verificación de email, `register()` lanza
+`RegistrationRequiresVerificationException` y hay que usar el flujo de dos pasos
+que sigue.
+
+## Registro con verificación de email
+
+Para comprobar que quien se registra controla el buzón, configura un remitente:
+
+```php
+use PhpAuth\Core\Contracts\Notification\EmailVerificationSenderInterface;
+use PhpAuth\Core\Domain\Identity\Email;
+use PhpAuth\Core\Domain\Identity\EmailVerificationToken;
+
+final class MiRemitente implements EmailVerificationSenderInterface
+{
+    public function send(Email $recipient, EmailVerificationToken $token): void
+    {
+        $url = 'https://app.example.com/register/complete?token=' . rawurlencode($token->toString());
+
+        // Enviar el correo con $url.
+    }
+}
+
+$auth = PdoAuthFactory::create($pdo, emailVerificationSender: new MiRemitente());
+
+$auth->startRegistration($email);                   // misma respuesta siempre
+$auth->completeRegistration($token, $newPassword);  // token de un solo uso
+```
+
+- `startRegistration()` responde igual si el email no existe, ya está
+  registrado, está deshabilitado o está pendiente, así que no sirve para
+  enumerar usuarios.
+- La cuenta nace pendiente y no puede iniciar sesión hasta completar el
+  registro. La contraseña se elige desde el enlace, de modo que quien controla
+  el buzón acaba siendo el dueño de la cuenta.
+- El token caduca a las 24 horas por defecto, solo vale una vez y una solicitud
+  nueva sustituye a la anterior.
+- Conviene limitar los envíos por IP desde la aplicación, además del límite por
+  email que aplica la librería.
 
 ## Recuperación de contraseña
 
@@ -202,16 +243,26 @@ Ambas exigen la contraseña actual; desvincular revoca todas las sesiones.
 
 ## Límite de intentos
 
-`Auth` acepta un limitador para login y otro para registro, con claves por email
-normalizado. El límite por IP, que necesita contexto HTTP, lo aplica la
-aplicación antes de llamar:
+`Auth` acepta un limitador por propósito, con claves por email normalizado. El
+límite por IP, que necesita contexto HTTP, lo aplica la aplicación antes de
+llamar:
 
 ```php
-$auth = PdoAuthFactory::create($pdo, loginRateLimiter: $limiter, registerRateLimiter: $limiter);
+use PhpAuth\Core\AuthRateLimiters;
+
+$auth = PdoAuthFactory::create($pdo, rateLimiters: new AuthRateLimiters(
+    login: $limiter,
+    register: $limiter,
+    passwordReset: $limiter,
+    registration: $limiter,
+));
+
 $limiter->consume('ip:login:' . $clientIp);
 ```
 
-El contrato es `RateLimiterInterface`, con un único método `consume(string $key)`.
+Los casos de uso usan las claves `login:`, `register:`, `password-reset:` y
+`registration:` seguidas del email. El contrato es `RateLimiterInterface`, con un
+único método `consume(string $key)`.
 
 ## Purga de sesiones
 
@@ -227,10 +278,13 @@ $deleted = $auth->purgeSessions();
 | Excepción | Cuándo |
 | --- | --- |
 | `InvalidCredentialsException` | Email o contraseña no válidos, también en el cambio de contraseña |
-| `UserCannotAuthenticateException` | Contraseña correcta, cuenta deshabilitada |
-| `DuplicateEmailException` | El email ya está registrado |
+| `UserCannotAuthenticateException` | Contraseña correcta, cuenta deshabilitada o pendiente |
+| `DuplicateEmailException` | El email ya está registrado (solo en el registro directo) |
 | `InvalidEmailException`, `InvalidPasswordException` | Formato o política |
+| `InvalidEmailVerificationTokenException` | Enlace de registro inválido, caducado o usado |
 | `InvalidPasswordResetTokenException` | Enlace de restablecimiento inválido, caducado o usado |
+| `EmailVerificationUnavailableException` | Se pidió el registro verificado sin remitente configurado |
+| `RegistrationRequiresVerificationException` | Se llamó a `register()` con verificación configurada |
 | `PasswordResetUnavailableException` | Se pidió un restablecimiento sin remitente configurado |
 | `SessionNotFoundException`, `UserNotFoundException` | Recurso inexistente |
 | `TooManyAttemptsException` | Límite de intentos superado |
@@ -253,5 +307,6 @@ Los mensajes de login y de registro no deben confirmar si un email existe
 
 - [ADRs](../adr/) — todas las decisiones, con su contexto.
 - [Ejemplo en PHP nativo](../../examples/native-php/README.md) — aplicación
-  completa con cookies, CSRF, limitador, recuperación de contraseña y Keycloak.
+  completa con cookies, CSRF, limitador, registro verificado, recuperación de
+  contraseña y Keycloak.
 - [Guía de desarrollo](development.md) — cómo trabajar en el monorepo.

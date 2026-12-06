@@ -39,7 +39,12 @@ final readonly class FilePasswordResetSender implements PasswordResetSenderInter
             $url,
         );
 
-        $file = sprintf('%s/password-reset-%s-%s.txt', $this->directory, date('Ymd-His'), bin2hex(random_bytes(4)));
+        $file = sprintf(
+            '%s/password-reset-%s-%s.txt',
+            $this->directory,
+            date('Ymd-His'),
+            bin2hex(random_bytes(4)),
+        );
 
         if (file_put_contents($file, $message) === false) {
             throw new RuntimeException(sprintf('The message could not be written to "%s".', $file));

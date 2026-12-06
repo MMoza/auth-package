@@ -1,9 +1,9 @@
 # Aplicación de ejemplo en PHP nativo
 
-Aplicación mínima que integra `php-auth`: registro, inicio de sesión, zona
-protegida, cierre de sesión y cambio de contraseña. Sirve para comprobar que el
-core funciona de principio a fin y para enseñar cómo se conecta con una
-aplicación real sin framework.
+Aplicación mínima que integra `php-auth`: registro con verificación de email,
+inicio de sesión, zona protegida, cierre de sesión, cambio y recuperación de
+contraseña. Sirve para comprobar que el core funciona de principio a fin y para
+enseñar cómo se conecta con una aplicación real sin framework.
 
 ## Requisitos
 
@@ -61,7 +61,8 @@ la política de expiración de sesión, se editan en `config/config.php`.
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
 | `GET` | `/` | Redirige a `/profile` o a `/login` |
-| `GET`, `POST` | `/register` | Crear cuenta |
+| `GET`, `POST` | `/register` | Pedir el enlace de registro |
+| `GET`, `POST` | `/register/complete` | Elegir la contraseña y activar la cuenta |
 | `GET`, `POST` | `/login` | Iniciar sesión |
 | `POST` | `/logout` | Cerrar la sesión actual |
 | `GET` | `/profile` | Zona protegida, identidades vinculadas |
@@ -91,9 +92,9 @@ Para probar el login federado:
 3. En `/profile` aparece "Establecer una contraseña": el proveedor vuelve a
    autenticarte y luego eliges la contraseña. Con ella ya puedes iniciar sesión
    sin el proveedor.
-4. Cierra sesión, regístrate en la aplicación con `demo@example.com` y vuelve a
-   entrar con Keycloak: la aplicación no vincula por email y responde que ya
-   existe una cuenta.
+4. Cierra sesión, intenta registrarte con `demo@example.com` y vuelve a entrar
+   con Keycloak: el registro responde igual pero no envía ningún mensaje, porque
+   la cuenta ya existe, y el login federado tampoco vincula por email.
 5. Inicia sesión con la contraseña, ve a `/profile` y vincula el proveedor con
    la contraseña actual. A partir de ahí, el login federado entra en esa cuenta.
 6. Desvincular exige también la contraseña y revoca todas las sesiones.
@@ -128,18 +129,27 @@ php examples/native-php/database/purge-sessions.php
 
 Conviene programarlo como tarea periódica.
 
-## Recuperación de contraseña
+## Registro con verificación de email
 
-En `/password-reset` se pide un enlace de restablecimiento. La respuesta es la
-misma exista o no el email, para no permitir enumerar usuarios.
+En `/register` solo se pide el email. La aplicación crea una cuenta pendiente y
+envía un enlace para elegir la contraseña; hasta entonces la cuenta no puede
+iniciar sesión. La respuesta es la misma exista o no el email, para no permitir
+enumerar usuarios.
 
-Como el ejemplo no envía correos, el remitente de desarrollo escribe el mensaje
-en `examples/native-php/var/mail/`. Para completar el flujo, abre el enlace que
-aparece en el último fichero de ese directorio.
+En `/register/complete` se elige la contraseña y la cuenta queda activa. El
+enlace caduca en 24 horas, es de un solo uso y una solicitud nueva sustituye a
+la anterior.
 
-Una aplicación real implementa `PasswordResetSenderInterface` con su librería de
-correo. El enlace caduca en 30 minutos, es de un solo uso y al restablecer la
-contraseña se revocan todas las sesiones.
+## Correo en desarrollo
+
+Como el ejemplo no envía correos, los remitentes de desarrollo escriben los
+mensajes en `examples/native-php/var/mail/`. Para completar un flujo, abre el
+enlace que aparece en el último fichero de ese directorio.
+
+Una aplicación real implementa `EmailVerificationSenderInterface` y
+`PasswordResetSenderInterface` con su librería de correo. En la recuperación, el
+enlace caduca en 30 minutos, es de un solo uso y al restablecer la contraseña se
+revocan todas las sesiones.
 
 ## Seguridad
 
@@ -177,5 +187,6 @@ los nombres de las cookies, que impide que un subdominio las inyecte.
 - `php -S` sirve una petición cada vez: es suficiente para el ejemplo, no para
   producción.
 - El limitador en fichero no se comparte entre varias instancias.
-- No hay recuperación de contraseña ni verificación por email.
+- No hay envío real de correo: los remitentes de desarrollo escriben en
+  `var/mail`.
 - No hay renovación ni rotación de sesión (ADR 0007).
